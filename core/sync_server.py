@@ -97,6 +97,7 @@ def run_agy_prompt(prompt, conversation_id=None, mode="auto", cwd=None, timeout_
         proc = subprocess.run(
             cmd,
             cwd=work_dir,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=max(15, int(timeout_s) + 15),
@@ -129,6 +130,7 @@ def run_pc_shell(command, cwd=None, timeout_s=30):
             str(command),
             shell=True,
             cwd=work_dir,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=max(5, int(timeout_s)),
