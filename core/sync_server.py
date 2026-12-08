@@ -279,6 +279,88 @@ LATEST_TELEMETRY = {
     "timestamp": 0
 }
 
+LATEST_OFFGRID_SENSORS = {
+    "source": "idle",
+    "cabin_temp_c": None,
+    "tank_temp_c": None,
+    "outdoor_temp_c": None,
+    "solar_w": None,
+    "battery_v": None,
+    "battery_soc_pct": None,
+    "load_w": None,
+    "water_level_pct": None,
+    "actuators": {},
+    "timestamp": 0.0,
+}
+_SENSORS_LOCK = threading.RLock()
+
+
+def ingest_offgrid_sensors(payload):
+    """Merge an ESP32 / Raspberry Pi / MQTT sensor reading packet into live twin state."""
+    import time
+    if not isinstance(payload, dict):
+        raise ValueError("Sensor payload must be a JSON object.")
+    with _SENSORS_LOCK:
+        for k in (
+            "source",
+            "node",
+            "cabin_temp_c",
+            "tank_temp_c",
+            "outdoor_temp_c",
+            "solar_w",
+            "battery_v",
+            "battery_soc_pct",
+            "load_w",
+            "water_level_pct",
+        ):
+            if k in payload and payload[k] is not None:
+                if k == "node":
+                    LATEST_OFFGRID_SENSORS["source"] = str(payload[k])
+                else:
+                    LATEST_OFFGRID_SENSORS[k] = payload[k]
+        if isinstance(payload.get("actuators"), dict):
+            LATEST_OFFGRID_SENSORS["actuators"].update(payload["actuators"])
+        LATEST_OFFGRID_SENSORS["timestamp"] = time.time()
+        return dict(LATEST_OFFGRID_SENSORS)
+
+
+def get_offgrid_sensors():
+    with _SENSORS_LOCK:
+        snap = dict(LATEST_OFFGRID_SENSORS)
+        snap["actuators"] = dict(LATEST_OFFGRID_SENSORS.get("actuators") or {})
+        return snap
+
+
+def push_jit_module(code, name=None, mod_id=None, category="Apps", description=None):
+    """Validate and install a Just-In-Time Python OpenHubModule pushed by ACE/Nexus."""
+    from core.module_manager import ModuleManager
+    from core.runner import verify_module_code
+    import build_catalog
+
+    mgr = ModuleManager(REPO_DIR)
+    ok, msg = verify_module_code(code, dry_run=False)
+    if not ok:
+        raise ValueError(f"Module verification failed: {msg}")
+    desc = mgr.create_python_module(
+        code=code,
+        name=name,
+        category=category or "Apps",
+        description=description,
+        mod_id=mod_id,
+        overwrite=bool(mod_id),
+    )
+    try:
+        build_catalog.generate_catalog()
+    except Exception:
+        pass
+    return {
+        "status": "installed",
+        "id": desc.id,
+        "name": desc.name,
+        "entrypoint": desc.entrypoint,
+        "category": desc.category,
+    }
+
 class OpenHubSyncHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=BIN_DIR, **kwargs)
@@ -350,7 +432,16 @@ class OpenHubSyncHandler(SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(LATEST_TELEMETRY).encode('utf-8'))
             return
 
-        # 3b. API: Antigravity CLI (`agy`) Bridge Status
+        # 3b. API: Live Off-Grid / Edge Hardware Sensor Snapshot (Digital Twin)
+        if parsed.path == "/api/sensors/live":
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps(get_offgrid_sensors()).encode('utf-8'))
+            return
+
+        # 3c. API: Antigravity CLI (`agy`) Bridge Status
         if parsed.path == "/api/agy/status":
             agy_bin = find_agy_binary()
             self.send_response(200)
@@ -719,6 +810,67 @@ class OpenHubSyncHandler(SimpleHTTPRequestHandler):
                 return
             except Exception as e:
                 self.send_error(500, f"Shell error: {e}")
+                return
+
+        # 6. API: Off-Grid / Edge Node Sensor Ingestion (Pi / ESP32 / MQTT Bridge)
+        if parsed.path == "/api/sensors/ingest":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length).decode('utf-8')
+            try:
+                data = json.loads(body or "{}")
+                snap = ingest_offgrid_sensors(data)
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(json.dumps({"ok": True, "sensors": snap}).encode('utf-8'))
+                return
+            except Exception as e:
+                self.send_error(400, f"Sensor ingest error: {e}")
+                return
+
+        # 7. API: Off-Grid Actuator Command Queue (Polled by Pi / ESP32)
+        if parsed.path == "/api/sensors/actuate":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length).decode('utf-8')
+            try:
+                data = json.loads(body or "{}")
+                snap = ingest_offgrid_sensors({"actuators": data})
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(json.dumps({"ok": True, "actuators": snap["actuators"]}).encode('utf-8'))
+                return
+            except Exception as e:
+                self.send_error(400, f"Actuator error: {e}")
+                return
+
+        # 8. API: Nexus / ACE Just-In-Time (JIT) OpenHubModule Push
+        if parsed.path == "/api/modules/push_jit":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length).decode('utf-8')
+            try:
+                data = json.loads(body or "{}")
+                code = str(data.get("code", "")).strip()
+                if not code:
+                    self.send_error(400, "Missing code")
+                    return
+                res = push_jit_module(
+                    code=code,
+                    name=data.get("name"),
+                    mod_id=data.get("id"),
+                    category=data.get("category", "Apps"),
+                    description=data.get("description"),
+                )
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(json.dumps(res).encode('utf-8'))
+                return
+            except Exception as e:
+                self.send_error(400, f"JIT push error: {e}")
                 return
 
         self.send_error(404, "Endpoint not found")

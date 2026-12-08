@@ -145,7 +145,16 @@ class DeckCircuitController:
         st["out_flash"] = True
         tile.state["active"] = bool(value)
         tile.state["value"] = st["readout"]
-        self.engine.queue_emission(tid, "OUT", {"pin": pin_name, "value": value, "source": mod_id})
+        out_pin_name = "OUT"
+        out_pins = [
+            p.get("name") for p in getattr(tile, "pins", ())
+            if isinstance(p, dict) and p.get("dir") == "out" and p.get("name")
+        ]
+        if out_pins:
+            short_req = str(pin_name or "")[:6].lower()
+            matched = next((pn for pn in out_pins if pn.lower() == short_req), None)
+            out_pin_name = matched or out_pins[0]
+        self.engine.queue_emission(tid, out_pin_name, {"pin": pin_name, "value": value, "source": mod_id})
         self._notify_state(mod_id)
 
     def _load_or_init_engine(self):

@@ -1486,6 +1486,72 @@ class WireworldEngine:
             return tile
         return None
 
+    def create_python_bridge_tile(
+        self,
+        col,
+        row,
+        module_id,
+        label=None,
+        badge=None,
+        color=None,
+        pcb_pins=None,
+    ):
+        """Place a live Python `OpenHubModule` bridge IC onto the PCB with named IN/OUT pins."""
+        pins_spec = pcb_pins or {"inputs": ["IN"], "outputs": ["OUT"]}
+        in_names = list(pins_spec.get("inputs") or [])
+        out_names = list(pins_spec.get("outputs") or [])
+        w = 2
+        h = 3 if max(len(in_names), len(out_names)) >= 2 else 2
+
+        pins = []
+        for idx, pname in enumerate(in_names[:2]):
+            offset = (2 if idx == 0 else 0) if h >= 3 else 0
+            short_p = _clean_ascii(pname, "IN")[:6].upper()
+            pins.append({"name": short_p, "side": "W", "offset": offset, "dir": "in"})
+        for idx, pname in enumerate(out_names[:2]):
+            if idx == 0:
+                offset = 1 if h >= 3 else 0
+                short_p = _clean_ascii(pname, "OUT")[:6].upper()
+                pins.append({"name": short_p, "side": "E", "offset": offset, "dir": "out"})
+            else:
+                short_p = _clean_ascii(pname, "OUT2")[:6].upper()
+                pins.append({"name": short_p, "side": "S", "offset": 1, "dir": "out"})
+        if not pins:
+            pins = [
+                {"name": "IN", "side": "W", "offset": 0, "dir": "in"},
+                {"name": "OUT", "side": "E", "offset": 0, "dir": "out"},
+            ]
+
+        tid = f"app:{module_id}"
+        if tid in self.tiles:
+            self.remove_tile(tid, force=True)
+
+        lbl = _clean_ascii(label or module_id.replace("_", " ").title(), "Py App")
+        bdg = _short_badge(badge or lbl, "PY")
+        col_rgba = tuple(color[:4]) if color else (0.02, 0.78, 0.88, 1.0)
+        tile = CircuitTile(
+            tile_id=tid,
+            kind="module",
+            label=lbl,
+            badge=bdg,
+            col=col,
+            row=row,
+            w=w,
+            h=h,
+            color=col_rgba,
+            pins=pins,
+            params={
+                "module_id": module_id,
+                "pcb_pins": {"inputs": in_names, "outputs": out_names},
+                "python_bridge": True,
+            },
+            state={"active": False, "value": "PY"},
+            locked=False,
+        )
+        if self.add_tile(tile):
+            return tile
+        return None
+
     def trigger_tile(self, tile_id, payload=None):
         """Manually pulse or toggle a tile (from PCB tap or Front Deck tap)."""
         tile = self.tiles.get(tile_id)

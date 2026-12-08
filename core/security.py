@@ -89,6 +89,52 @@ class HostAPI:
         from core.pin_bus import get_pin_bus
         get_pin_bus().unregister_module(self.module_id)
 
+    # --- Off-Grid Digital Twin Sensor Bridge ---
+
+    def get_live_sensors(self, timeout=1.5):
+        """Fetch the latest off-grid hardware sensor snapshot from PC sync_server (or local memory)."""
+        import json
+        import urllib.request
+
+        try:
+            host = self.get_server_host()
+            if host:
+                with urllib.request.urlopen(f"http://{host}/api/sensors/live", timeout=timeout) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    if isinstance(data, dict):
+                        return data
+        except Exception:
+            pass
+        try:
+            from core.sync_server import get_offgrid_sensors
+            return get_offgrid_sensors()
+        except Exception:
+            return {"source": "offline", "timestamp": 0.0}
+
+    def send_actuator(self, target, value, timeout=1.5):
+        """Dispatch an actuator command (e.g. pump, fan, dump_load) to the edge hardware hub."""
+        import json
+        import urllib.request
+
+        payload = {str(target): value}
+        try:
+            host = self.get_server_host()
+            if host:
+                req = urllib.request.Request(
+                    f"http://{host}/api/sensors/actuate",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                )
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            pass
+        try:
+            from core.sync_server import ingest_offgrid_sensors
+            return {"ok": True, "actuators": ingest_offgrid_sensors({"actuators": payload}).get("actuators", {})}
+        except Exception:
+            return {"ok": False}
+
     # --- Unified Observation / Action Bus ---
 
     def register_world_bridge(self, state_fn, action_fn=None):

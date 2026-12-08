@@ -351,6 +351,7 @@ def main():
     parser.add_argument("--port", type=int, default=8090, help="HTTP port (default: 8090)")
     parser.add_argument("--name", default="Van Micro-Grid (Live Pi)", help="Advertised node name")
     parser.add_argument("--no-beacon", action="store_true", help="Disable UDP 8091 discovery beacon")
+    parser.add_argument("--sync-host", default="", help="Optional OpenHub sync_server host:port (e.g. 192.168.1.50:8080) to push live Digital Twin telemetry")
     args = parser.parse_args()
 
     state = EdgeNodeState()
@@ -365,6 +366,37 @@ def main():
             stop_evt.wait(1.0)
 
     threading.Thread(target=_homeostasis_loop, daemon=True).start()
+
+    if args.sync_host:
+        import urllib.request
+
+        def _sync_push_loop():
+            url = f"http://{args.sync_host.strip()}/api/sensors/ingest"
+            while not stop_evt.is_set():
+                try:
+                    payload = json.dumps({
+                        "node": args.name,
+                        "cabin_temp_c": state.read_cabin_temp(),
+                        "tank_temp_c": round(34.0 + 0.03 * state.read_solar_watts(), 1),
+                        "outdoor_temp_c": round(state.read_cabin_temp() - 14.0, 1),
+                        "solar_w": state.read_solar_watts(),
+                        "battery_v": state.read_battery_v(),
+                        "water_level_pct": state.read_tank_level(),
+                        "actuators": {
+                            "fan": state.fan_power,
+                            "pump": state.pump_power,
+                            "lights_dim": state.lights_dim,
+                        },
+                    }).encode("utf-8")
+                    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=2.0):
+                        pass
+                except Exception:
+                    pass
+                stop_evt.wait(3.0)
+
+        threading.Thread(target=_sync_push_loop, daemon=True).start()
+        print(f"[EdgeNode] Streaming live Digital Twin sensors -> http://{args.sync_host}/api/sensors/ingest")
     if not args.no_beacon:
         start_edge_beacon(args.name, args.port, stop_evt, host_ip=args.host)
         print(f"[EdgeNode] Discovery beacon active on UDP {EDGE_DISCOVERY_PORT}")

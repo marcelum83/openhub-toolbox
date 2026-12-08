@@ -635,6 +635,28 @@ class WireworldPCBCanvas(Widget):
                     self._emit_status("Blocked: choose an open spot on the PCB.")
                 self.redraw()
                 return
+            if chip_meta and chip_meta.get("kind") == "python_bridge":
+                tile = self.engine.create_python_bridge_tile(
+                    col=c,
+                    row=r,
+                    module_id=chip_meta.get("id"),
+                    label=chip_meta.get("name"),
+                    badge=chip_meta.get("badge"),
+                    color=chip_meta.get("color"),
+                    pcb_pins=chip_meta.get("pcb_pins"),
+                )
+                if tile:
+                    self._select_tile(tile)
+                    pins_d = chip_meta.get("pcb_pins") or {}
+                    ins = ",".join(pins_d.get("inputs") or []) or "-"
+                    outs = ",".join(pins_d.get("outputs") or []) or "-"
+                    self._emit_status(f"Placed PY [{tile.badge}] IN:{ins} -> OUT:{outs}")
+                    self._notify_changed()
+                    self.tool = "wire"
+                else:
+                    self._emit_status("Blocked: choose an open spot for Python bridge.")
+                self.redraw()
+                return
 
         tile = self.engine.add_tile_from_preset(self.place_kind, col=c, row=r)
         if tile:
@@ -1068,9 +1090,10 @@ class WireworldPCBPanel(BoxLayout):
         if callable(self.chip_library_getter):
             for ch in self.chip_library_getter() or []:
                 col = tuple(ch.get("color") or (0.18, 0.92, 0.76, 1.0))[:4]
+                prefix = "+PY:" if ch.get("kind") == "python_bridge" else "+M:"
                 stamp_items.append({
                     "kind": f"__chip__:{ch['id']}",
-                    "label": f"+M:{_clean_ascii(ch.get('badge', 'IC'), 'IC')[:4]}",
+                    "label": f"{prefix}{_clean_ascii(ch.get('badge', 'IC'), 'IC')[:4]}",
                     "color": col,
                 })
 

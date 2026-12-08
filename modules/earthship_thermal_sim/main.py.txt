@@ -371,6 +371,18 @@ class OpenHubModule(BoxLayout):
         )
         btn_bare.bind(on_press=lambda *_: self.apply_preset(150, 1.05, 2.0, 0.0, 2.5))
 
+        self.live_twin_active = False
+        self._twin_clock = None
+        self.btn_twin = Button(
+            text="Twin",
+            background_normal="",
+            background_color=(0.08, 0.30, 0.34, 1.0),
+            color=(0.25, 0.96, 1.0, 1.0),
+            bold=True,
+            font_size=sp(13),
+        )
+        self.btn_twin.bind(on_press=self.toggle_live_twin)
+
         btn_reset = Button(
             text="Reset",
             background_normal="",
@@ -381,7 +393,7 @@ class OpenHubModule(BoxLayout):
         )
         btn_reset.bind(on_press=lambda *_: self.apply_preset(600, 0.25, 4.5, 0.0, 2.5))
 
-        for btn in (self.btn_toggle, btn_winter, btn_spring, btn_bare, btn_reset):
+        for btn in (self.btn_toggle, btn_winter, btn_spring, btn_bare, self.btn_twin, btn_reset):
             ctrl_row.add_widget(btn)
 
         self.add_widget(ctrl_row)
@@ -562,7 +574,42 @@ class OpenHubModule(BoxLayout):
     def on_resume(self):
         self._start_clock()
 
+    def toggle_live_twin(self, *_args):
+        """Toggle live off-grid sensor polling (Pi / ESP32 digital twin mode)."""
+        self._vibrate(25)
+        self.live_twin_active = not self.live_twin_active
+        if self.live_twin_active:
+            self.btn_twin.text = "LIVE"
+            self.btn_twin.background_color = (0.12, 0.68, 0.46, 1.0)
+            self._poll_live_twin(0)
+            if self._twin_clock is None:
+                self._twin_clock = Clock.schedule_interval(self._poll_live_twin, 3.0)
+        else:
+            self.btn_twin.text = "Twin"
+            self.btn_twin.background_color = (0.08, 0.30, 0.34, 1.0)
+            if self._twin_clock is not None:
+                self._twin_clock.cancel()
+                self._twin_clock = None
+
+    def _poll_live_twin(self, _dt):
+        if not self.host or not hasattr(self.host, "get_live_sensors"):
+            return
+        snap = self.host.get_live_sensors(timeout=0.8)
+        if not isinstance(snap, dict) or not snap.get("timestamp"):
+            return
+        if snap.get("outdoor_temp_c") is not None:
+            self.sl_out.value = max(-10.0, min(15.0, float(snap["outdoor_temp_c"])))
+        cab = snap.get("cabin_temp_c")
+        tnk = snap.get("tank_temp_c")
+        if cab is not None or tnk is not None:
+            cab_s = f"{float(cab):.1f}°C" if cab is not None else "--"
+            tnk_s = f"{float(tnk):.1f}°C" if tnk is not None else "--"
+            self.status_lbl.text = f"LIVE Cab: {cab_s} | Tank: {tnk_s}"
+
     def on_pause(self):
         self._stop_clock()
+        if getattr(self, "_twin_clock", None) is not None:
+            self._twin_clock.cancel()
+            self._twin_clock = None
         if self.host and hasattr(self.host, "clear_pin_handlers"):
             self.host.clear_pin_handlers()
