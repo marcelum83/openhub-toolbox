@@ -92,9 +92,9 @@ class OpenHubModule(BoxLayout):
         quick_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(32), spacing=dp(6))
         quick_items = [
             ("Status", "status", "__status__"),
+            ("Sync PC", "sync", "__sync__"),
             ("Git", "shell", "git status -sb"),
             ("Modules", "shell", "ls -1 modules/"),
-            ("Catalog", "shell", "python3 build_catalog.py"),
         ]
         for label, q_mode, q_cmd in quick_items:
             b = Button(
@@ -230,7 +230,107 @@ class OpenHubModule(BoxLayout):
         if q_mode == "status":
             self._check_status()
             return
+        if q_mode == "sync":
+            self.sync_modules_from_pc(silent=False)
+            return
         self._dispatch(q_mode, q_cmd)
+
+    def _refresh_host_modules(self):
+        try:
+            from kivy.app import App
+            app = App.get_running_app()
+            if app and hasattr(app, "refresh_modules"):
+                app.refresh_modules()
+        except Exception:
+            pass
+
+    def _pull_modules_from_pc_sync(self, host, storage_root, fetch_json=None):
+        """
+        Pull any new or updated modules from PC `sync_server.py` into `<storage_root>/modules/`.
+        Returns list of installed/updated module IDs.
+        """
+        def _default_fetch(url):
+            with urllib.request.urlopen(url, timeout=8) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+
+        getter = fetch_json or _default_fetch
+        catalog = getter(f"http://{host}/api/modules/catalog")
+        if not isinstance(catalog, list):
+            return []
+
+        modules_root = os.path.join(storage_root, "modules")
+        os.makedirs(modules_root, exist_ok=True)
+        pulled = []
+
+        for item in catalog:
+            if not isinstance(item, dict):
+                continue
+            dir_name = str(item.get("dir_name") or item.get("id") or "").strip()
+            if not dir_name or dir_name == "scratch" or "/" in dir_name or ".." in dir_name:
+                continue
+            entry_name = str(item.get("entrypoint") or "main.py")
+            local_dir = os.path.join(modules_root, dir_name)
+            local_entry = os.path.join(local_dir, entry_name)
+            remote_mtime = float(item.get("mtime") or 0.0)
+            needs_pull = not os.path.isfile(local_entry)
+            if not needs_pull and remote_mtime > 0.0:
+                try:
+                    if remote_mtime > os.path.getmtime(local_entry) + 1.0:
+                        needs_pull = True
+                except Exception:
+                    needs_pull = True
+            if not needs_pull:
+                continue
+
+            dl = getter(f"http://{host}/api/modules/download/{dir_name}")
+            if not isinstance(dl, dict) or "code" not in dl or "manifest" not in dl:
+                continue
+            os.makedirs(local_dir, exist_ok=True)
+            dl_entry = str(dl.get("entrypoint") or entry_name)
+            entry_path = os.path.join(local_dir, dl_entry)
+            with open(entry_path, "w", encoding="utf-8") as f:
+                f.write(dl["code"])
+            if dl_entry.endswith(".py"):
+                try:
+                    with open(entry_path + ".txt", "w", encoding="utf-8") as f:
+                        f.write(dl["code"])
+                except Exception:
+                    pass
+            with open(os.path.join(local_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump(dl["manifest"], f, indent=2)
+            pulled.append(dir_name)
+
+        return pulled
+
+    def sync_modules_from_pc(self, silent=False):
+        """Refresh local modules on desktop, or pull new/updated modules from PC on Pixel 7a."""
+        if self._local_agy and platform != "android":
+            Clock.schedule_once(lambda _dt: self._refresh_host_modules(), 0)
+            if not silent:
+                self._append_log("[SYNC] Refreshed local modules in ALL APPS.")
+            return
+
+        host = self._get_server_host()
+        storage_root = getattr(self.host, "storage_root", None) or os.path.dirname(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        )
+        if not silent:
+            self._append_log(f"[SYNC] Checking http://{host}/api/modules/catalog ...")
+
+        def _worker():
+            try:
+                pulled = self._pull_modules_from_pc_sync(host, storage_root)
+                if pulled:
+                    Clock.schedule_once(lambda _dt: self._refresh_host_modules(), 0)
+                    msg = f"[SYNC] Installed/updated {len(pulled)} module(s): {', '.join(pulled)}"
+                    Clock.schedule_once(lambda _dt: self._append_log(msg), 0)
+                elif not silent:
+                    Clock.schedule_once(lambda _dt: self._append_log("[SYNC] Phone is already up to date with PC."), 0)
+            except Exception as exc:
+                if not silent:
+                    Clock.schedule_once(lambda _dt: self._append_log(f"[SYNC] Error ({host}): {exc}"), 0)
+
+        threading.Thread(target=_worker, daemon=True).start()
 
     def _check_status(self):
         if self._local_agy:
@@ -315,6 +415,8 @@ class OpenHubModule(BoxLayout):
         if not res.get("ok"):
             out = f"[ERR {res.get('returncode', 1)}] {out}"
         self._append_log(out)
+        if mode == "agy" and res.get("ok"):
+            self.sync_modules_from_pc(silent=True)
 
     # --- OpenHub Lifecycle ---
     def on_load(self, host_api):

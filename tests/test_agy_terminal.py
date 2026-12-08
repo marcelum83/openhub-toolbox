@@ -71,3 +71,41 @@ def test_agy_terminal_module_scans_and_loads_cleanly():
     widget.toggle_mode()
     assert widget.mode == "shell"
     widget.on_pause()
+
+
+def test_agy_terminal_pulls_new_modules_from_pc_catalog():
+    import tempfile
+
+    mgr = ModuleManager(REPO_ROOT)
+    perm, _ = mgr.scan()
+    desc = next(d for d in perm if d.id == "agy_terminal")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        widget = ModuleLoader.load_module_widget(desc, HostAPI(desc.id, storage_root=tmp), safe=False)
+        sample_code = (
+            "from kivy.uix.boxlayout import BoxLayout\n"
+            "class OpenHubModule(BoxLayout):\n"
+            "    pass\n"
+        )
+        fake_manifest = {
+            "id": "wind_chill_calc",
+            "name": "Wind Chill Calc",
+            "category": "Tools",
+            "entrypoint": "main.py",
+        }
+
+        def _fake_fetch(url):
+            if url.endswith("/api/modules/catalog"):
+                return [{**fake_manifest, "dir_name": "wind_chill_calc", "mtime": 9999999999.0}]
+            if url.endswith("/api/modules/download/wind_chill_calc"):
+                return {"manifest": fake_manifest, "entrypoint": "main.py", "code": sample_code}
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        pulled = widget._pull_modules_from_pc_sync("10.0.0.2:8080", tmp, fetch_json=_fake_fetch)
+        assert pulled == ["wind_chill_calc"]
+
+        phone_mgr = ModuleManager(tmp)
+        phone_perm, _ = phone_mgr.scan()
+        assert any(d.id == "wind_chill_calc" for d in phone_perm)
+        assert os.path.isfile(os.path.join(tmp, "modules", "wind_chill_calc", "main.py.txt"))
+        widget.on_pause()

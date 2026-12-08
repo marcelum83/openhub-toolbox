@@ -179,7 +179,12 @@ class OpenHubSyncHandler(SimpleHTTPRequestHandler):
                         try:
                             with open(m_path, 'r', encoding='utf-8') as f:
                                 data = json.load(f)
-                                catalog.append(data)
+                            entry_name = data.get("entrypoint", "main.py")
+                            entry_path = os.path.join(MODULES_DIR, item, entry_name)
+                            data["dir_name"] = item
+                            if os.path.isfile(entry_path):
+                                data["mtime"] = os.path.getmtime(entry_path)
+                            catalog.append(data)
                         except Exception:
                             pass
             self.wfile.write(json.dumps(catalog, indent=2).encode('utf-8'))
@@ -189,24 +194,28 @@ class OpenHubSyncHandler(SimpleHTTPRequestHandler):
         if parsed.path.startswith("/api/modules/download/"):
             mod_id = parsed.path.split("/")[-1]
             mod_dir = os.path.join(MODULES_DIR, mod_id)
-            main_py = os.path.join(mod_dir, "main.py")
             m_path = os.path.join(mod_dir, "manifest.json")
-            
-            if os.path.exists(main_py) and os.path.exists(m_path):
-                with open(main_py, 'r', encoding='utf-8') as f:
-                    code = f.read()
+
+            if os.path.exists(m_path):
                 with open(m_path, 'r', encoding='utf-8') as f:
                     manifest = json.load(f)
-                
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.end_headers()
-                self.wfile.write(json.dumps({"manifest": manifest, "code": code}).encode('utf-8'))
-                return
-            else:
-                self.send_error(404, "Module not found")
-                return
+                entry_name = manifest.get("entrypoint", "main.py")
+                entry_path = os.path.join(mod_dir, entry_name)
+                if os.path.exists(entry_path):
+                    with open(entry_path, 'r', encoding='utf-8') as f:
+                        code = f.read()
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/json')
+                    self.send_header('Access-Control-Allow-Origin', '*')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        "manifest": manifest,
+                        "entrypoint": entry_name,
+                        "code": code,
+                    }).encode('utf-8'))
+                    return
+            self.send_error(404, "Module not found")
+            return
 
         # 3. API: Get Latest Phone Telemetry
         if parsed.path == "/api/remote/telemetry":
