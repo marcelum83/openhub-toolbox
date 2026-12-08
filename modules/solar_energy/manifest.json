@@ -1,0 +1,18 @@
+{
+  "id": "solar_energy",
+  "name": "Solar Energy Studio",
+  "version": "1.0.0",
+  "author": "mike",
+  "category": "Field",
+  "archetype": "app",
+  "badge": "SOL",
+  "color": [
+    0.98,
+    0.72,
+    0.12,
+    1.0
+  ],
+  "description": "Interactive photovoltaic array simulator, battery SOC & autonomy planner, and live Pixel tilt/compass/lux solar alignment tool.",
+  "entrypoint": "main.py",
+  "trust_level": "trusted"
+}

@@ -32,10 +32,17 @@ def find_agy_binary():
     return None
 
 
-def build_agy_command(prompt, conversation_id=None, mode="auto", timeout_s=180, agy_bin=None):
+def build_agy_command(
+    prompt,
+    conversation_id=None,
+    mode="auto",
+    timeout_s=180,
+    agy_bin=None,
+    output_format="json",
+):
     """Build non-interactive `agy` CLI argv for a single turn."""
     exe = agy_bin or find_agy_binary() or "agy"
-    cmd = [exe, "-p", str(prompt), "--output-format", "json"]
+    cmd = [exe, "-p", str(prompt), "--output-format", str(output_format or "json")]
     if mode in ("accept-edits", "plan"):
         cmd.extend(["--mode", mode])
     elif mode == "auto":
@@ -46,6 +53,123 @@ def build_agy_command(prompt, conversation_id=None, mode="auto", timeout_s=180, 
     if timeout_s and int(timeout_s) > 0:
         cmd.extend(["--print-timeout", f"{int(timeout_s)}s"])
     return cmd
+
+
+def parse_agy_stream_event(line):
+    """Parse one NDJSON line from `agy --output-format stream-json` into a normalized event dict."""
+    raw = (line or "").strip()
+    if not raw:
+        return None
+    try:
+        obj = json.loads(raw)
+    except Exception:
+        return {"type": "delta", "text": raw + "\n"}
+
+    if not isinstance(obj, dict):
+        return None
+
+    ev = obj.get("event")
+    if ev == "init":
+        return {"type": "init", "conversation_id": obj.get("conversation_id")}
+
+    if ev == "step_update":
+        su = obj.get("step_update") or {}
+        conv_id = su.get("conversation_id")
+        delta = su.get("text_delta")
+        if delta:
+            return {"type": "delta", "text": str(delta), "conversation_id": conv_id}
+        step_type = str(su.get("step_type") or "")
+        state = str(su.get("state") or "")
+        if step_type and step_type not in ("user_input", "agent_response") and state == "ACTIVE":
+            tool_name = su.get("tool_name") or su.get("name") or step_type
+            return {"type": "tool", "text": f"[{tool_name}]", "conversation_id": conv_id}
+        return None
+
+    if ev == "result":
+        res = obj.get("result") or {}
+        status = str(res.get("status") or "SUCCESS").upper()
+        ok = status in ("SUCCESS", "OK")
+        return {
+            "type": "result",
+            "ok": ok,
+            "output": str(res.get("response") or res.get("error") or ""),
+            "conversation_id": res.get("conversation_id"),
+            "returncode": 0 if ok else 1,
+        }
+
+    return None
+
+
+def stream_agy_prompt(prompt, conversation_id=None, mode="auto", cwd=None, timeout_s=180):
+    """Generator yielding normalized live events from `agy --output-format stream-json`."""
+    agy_bin = find_agy_binary()
+    if not agy_bin:
+        yield {
+            "type": "result",
+            "ok": False,
+            "output": "Antigravity CLI (`agy`) not found on this machine.",
+            "conversation_id": conversation_id,
+            "returncode": 127,
+        }
+        return
+
+    work_dir = cwd if (cwd and os.path.isdir(cwd)) else REPO_DIR
+    cmd = build_agy_command(
+        prompt,
+        conversation_id=conversation_id,
+        mode=mode,
+        timeout_s=timeout_s,
+        agy_bin=agy_bin,
+        output_format="stream-json",
+    )
+    proc = None
+    saw_result = False
+    last_conv = conversation_id
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=work_dir,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            ev = parse_agy_stream_event(line)
+            if not ev:
+                continue
+            if ev.get("conversation_id"):
+                last_conv = ev["conversation_id"]
+            if ev.get("type") == "result":
+                saw_result = True
+                if not ev.get("conversation_id") and last_conv:
+                    ev["conversation_id"] = last_conv
+            yield ev
+        proc.wait(timeout=15)
+        if not saw_result:
+            err_txt = proc.stderr.read().strip() if proc.stderr else ""
+            yield {
+                "type": "result",
+                "ok": proc.returncode == 0,
+                "output": err_txt or "(completed)",
+                "conversation_id": last_conv,
+                "returncode": int(proc.returncode or 0),
+            }
+    except Exception as exc:
+        if proc and proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        yield {
+            "type": "result",
+            "ok": False,
+            "output": f"Stream error: {exc}",
+            "conversation_id": last_conv,
+            "returncode": 1,
+        }
 
 
 def parse_agy_json_output(stdout_text, stderr_text="", returncode=0):
@@ -541,6 +665,39 @@ class OpenHubSyncHandler(SimpleHTTPRequestHandler):
                 return
             except Exception as e:
                 self.send_error(500, f"AGY error: {e}")
+                return
+
+        # 4b. API: Antigravity CLI (`agy`) Live NDJSON Streaming Turn
+        if parsed.path == "/api/agy/stream":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length).decode('utf-8')
+            try:
+                data = json.loads(body or "{}")
+                prompt = str(data.get("prompt", "")).strip()
+                if not prompt:
+                    self.send_error(400, "Missing prompt")
+                    return
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/x-ndjson')
+                self.send_header('Cache-Control', 'no-cache')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                for ev in stream_agy_prompt(
+                    prompt=prompt,
+                    conversation_id=data.get("conversation_id"),
+                    mode=data.get("mode", "auto"),
+                    cwd=data.get("cwd"),
+                    timeout_s=data.get("timeout_s", 180),
+                ):
+                    self.wfile.write((json.dumps(ev) + "\n").encode("utf-8"))
+                    self.wfile.flush()
+                return
+            except Exception as e:
+                try:
+                    self.wfile.write((json.dumps({"type": "result", "ok": False, "output": f"AGY stream error: {e}", "returncode": 1}) + "\n").encode("utf-8"))
+                    self.wfile.flush()
+                except Exception:
+                    pass
                 return
 
         # 5. API: Remote PC Shell Command

@@ -5,7 +5,12 @@ import os
 from core.module_manager import ModuleManager
 from core.runner import ModuleLoader, verify_module_code
 from core.security import HostAPI
-from core.sync_server import build_agy_command, parse_agy_json_output, run_pc_shell
+from core.sync_server import (
+    build_agy_command,
+    parse_agy_json_output,
+    parse_agy_stream_event,
+    run_pc_shell,
+)
 
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -109,3 +114,36 @@ def test_agy_terminal_pulls_new_modules_from_pc_catalog():
         assert any(d.id == "wind_chill_calc" for d in phone_perm)
         assert os.path.isfile(os.path.join(tmp, "modules", "wind_chill_calc", "main.py.txt"))
         widget.on_pause()
+
+
+def test_parse_agy_stream_event_handles_init_delta_tool_and_result():
+    ev_init = parse_agy_stream_event(json.dumps({"event": "init", "conversation_id": "c-1"}))
+    assert ev_init == {"type": "init", "conversation_id": "c-1"}
+
+    ev_delta = parse_agy_stream_event(json.dumps({
+        "event": "step_update",
+        "step_update": {
+            "conversation_id": "c-1",
+            "state": "ACTIVE",
+            "step_type": "agent_response",
+            "text_delta": "Hello ",
+        },
+    }))
+    assert ev_delta == {"type": "delta", "text": "Hello ", "conversation_id": "c-1"}
+
+    ev_tool = parse_agy_stream_event(json.dumps({
+        "event": "step_update",
+        "step_update": {
+            "conversation_id": "c-1",
+            "state": "ACTIVE",
+            "step_type": "tool_call",
+            "tool_name": "write_to_file",
+        },
+    }))
+    assert ev_tool == {"type": "tool", "text": "[write_to_file]", "conversation_id": "c-1"}
+
+    ev_res = parse_agy_stream_event(json.dumps({
+        "event": "result",
+        "result": {"conversation_id": "c-1", "status": "SUCCESS", "response": "Hello world"},
+    }))
+    assert ev_res["type"] == "result" and ev_res["ok"] is True and ev_res["output"] == "Hello world"

@@ -1,0 +1,18 @@
+{
+  "id": "solar_panel_calc",
+  "name": "Solar Panel Calculator",
+  "version": "1.0.0",
+  "author": "mike",
+  "category": "Tools",
+  "archetype": "app",
+  "badge": "SPC",
+  "color": [
+    0.16,
+    0.66,
+    0.96,
+    1.0
+  ],
+  "description": "Solar panel sizing, series/parallel string layout, MPPT controller rating, battery bank Ah, and wire gauge calculator.",
+  "entrypoint": "main.py",
+  "trust_level": "trusted"
+}

@@ -210,6 +210,12 @@ class OpenHubModule(BoxLayout):
             self.lbl_log.text = existing + "\n\n" + line
         Clock.schedule_once(lambda _dt: setattr(self.scroll, "scroll_y", 0.0), 0.05)
 
+    def _append_stream_chunk(self, chunk):
+        if not chunk:
+            return
+        self.lbl_log.text = (self.lbl_log.text or "") + chunk
+        Clock.schedule_once(lambda _dt: setattr(self.scroll, "scroll_y", 0.0), 0.02)
+
     def toggle_mode(self, *_args):
         if self.mode == "agy":
             self.mode = "shell"
@@ -365,11 +371,91 @@ class OpenHubModule(BoxLayout):
         prefix = "agy>" if mode == "agy" else "$"
         self._append_log(f"{prefix} {text}")
 
+        if mode == "agy":
+            # Prepare fresh line for live streaming deltas
+            self._append_stream_chunk("\n")
+            threading.Thread(target=self._stream_agy_worker, args=(text,), daemon=True).start()
+            return
+
         def _worker():
             res = self._execute_backend(mode, text)
             Clock.schedule_once(lambda _dt: self._on_result(mode, res), 0)
 
         threading.Thread(target=_worker, daemon=True).start()
+
+    def _stream_agy_worker(self, text):
+        streamed_any_text = False
+        final_res = None
+
+        def _handle_event(ev):
+            nonlocal streamed_any_text, final_res
+            ev_type = ev.get("type")
+            if ev.get("conversation_id"):
+                self.conversation_id = ev["conversation_id"]
+            if ev_type == "delta" and ev.get("text"):
+                streamed_any_text = True
+                chunk = ev["text"]
+                Clock.schedule_once(lambda _dt, c=chunk: self._append_stream_chunk(c), 0)
+            elif ev_type == "tool" and ev.get("text"):
+                note = f"\n{ev['text']} "
+                Clock.schedule_once(lambda _dt, c=note: self._append_stream_chunk(c), 0)
+            elif ev_type == "result":
+                final_res = ev
+
+        # 1. Local streaming on Linux desktop
+        if platform != "android" and self._local_agy:
+            try:
+                from core.sync_server import stream_agy_prompt
+                for ev in stream_agy_prompt(text, conversation_id=self.conversation_id):
+                    _handle_event(ev)
+            except Exception as exc:
+                final_res = {"ok": False, "output": f"Local stream error: {exc}", "returncode": 1}
+        else:
+            # 2. Remote NDJSON streaming over Wi-Fi from PC sync_server (Pixel 7a)
+            host = self._get_server_host()
+            payload = {"prompt": text, "conversation_id": self.conversation_id, "mode": "auto"}
+            try:
+                req = urllib.request.Request(
+                    f"http://{host}/api/agy/stream",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                )
+                with urllib.request.urlopen(req, timeout=190) as resp:
+                    for raw_line in resp:
+                        line = raw_line.decode("utf-8", errors="replace").strip()
+                        if not line:
+                            continue
+                        try:
+                            ev = json.loads(line)
+                            if isinstance(ev, dict):
+                                _handle_event(ev)
+                        except Exception:
+                            pass
+            except Exception as exc:
+                final_res = {
+                    "ok": False,
+                    "output": f"PC relay error ({host}): {exc}\nMake sure `bash server.sh` is running on your PC.",
+                    "returncode": 1,
+                }
+
+        res = final_res or {"ok": True, "output": "", "conversation_id": self.conversation_id, "returncode": 0}
+        Clock.schedule_once(
+            lambda _dt: self._on_stream_finished(res, streamed_any_text),
+            0,
+        )
+
+    def _on_stream_finished(self, res, streamed_any_text):
+        self.busy = False
+        self.btn_send.text = "RUN"
+        if res.get("conversation_id"):
+            self.conversation_id = res["conversation_id"]
+        if not res.get("ok"):
+            err = res.get("output") or "(error)"
+            self._append_log(f"[ERR {res.get('returncode', 1)}] {err}")
+            return
+        if not streamed_any_text and res.get("output"):
+            self._append_stream_chunk(res["output"])
+        self.sync_modules_from_pc(silent=True)
 
     def _execute_backend(self, mode, text):
         # Local execution on Linux desktop when agy / shell is directly available
