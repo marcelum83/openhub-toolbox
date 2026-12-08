@@ -6,10 +6,12 @@ destructible pixel bunkers, mystery UFO bonuses, chiptune SFX, haptics, and
 touch/keyboard controls for desktop play.
 """
 
+import ctypes
 import json
 import math
 import os
 import random
+import sys
 
 from kivy.clock import Clock
 from kivy.core.window import Window
@@ -20,6 +22,387 @@ from kivy.uix.button import Button
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.label import Label
 from kivy.uix.widget import Widget
+
+GRAVITY_EARTH = 9.80665
+
+
+class _AndroidTiltReader:
+    """
+    Self-contained native Android accelerometer reader for Space Invaders Tilt.
+    Works immediately over Wi-Fi module sync without requiring an APK rebuild.
+
+    Tier 1: org.renpy.android.Hardware pure-Java `generic3AxisSensor`
+            (compiled into p4a classes.dex, upgraded to SENSOR_DELAY_GAME ~50Hz).
+            Never clears its buffer on read and never races with SDL_PumpEvents.
+    Tier 2: libSDL2.so `Android_JNI_GetAccelerometerValues(float[3])`
+            with stale-sample expiry so it cannot freeze when SDL_sysjoystick drains bHasNewData.
+    """
+
+    MAX_SDL_STALE_POLLS = 12
+    SDL_INIT_SENSOR = 0x00008000
+    SDL_SENSOR_ACCEL = 1
+
+    def __init__(self, sdl_getter=None, hw_backend=None, ndk_getter=None):
+        self._ndk_getter = ndk_getter
+        self._ndk_probed = ndk_getter is not None
+        self._ndk_sensor = None
+        self._ndk_close_fn = None
+        self._sdl_getter = sdl_getter
+        self._sdl_probed = sdl_getter is not None
+        self._sdl_nudge_done = False
+        self._sdl_stale_polls = 0
+        self._last_sdl_accel = None
+        self._hw_backend = hw_backend
+        self._hw_probed = hw_backend is not None
+        self._hw_enabled = False
+        self._hw_fast_attempted = False
+        self._last_accel = None
+        self._source = None
+
+    @staticmethod
+    def is_android():
+        return hasattr(sys, "getandroidapilevel") or ("ANDROID_ARGUMENT" in os.environ)
+
+    def _find_sdl2_lib(self):
+        candidates = []
+        try:
+            from jnius import autoclass
+            activity = autoclass("org.kivy.android.PythonActivity").mActivity
+            if activity is not None:
+                native_dir = activity.getApplicationInfo().nativeLibraryDir
+                if native_dir:
+                    candidates.append(os.path.join(str(native_dir), "libSDL2.so"))
+        except Exception:
+            pass
+        try:
+            with open("/proc/self/maps", "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if "libSDL2.so" in line:
+                        parts = line.strip().split()
+                        if parts and parts[-1].endswith("libSDL2.so") and "!" not in parts[-1]:
+                            if parts[-1] not in candidates:
+                                candidates.append(parts[-1])
+                            break
+        except Exception:
+            pass
+        candidates.extend(["libSDL2.so", None])
+        for cand in candidates:
+            try:
+                lib = ctypes.CDLL(cand)
+                if getattr(lib, "SDL_SensorOpen", None) is not None or getattr(lib, "Android_JNI_GetAccelerometerValues", None) is not None:
+                    return lib
+            except Exception:
+                continue
+        return None
+
+    def _probe_ndk_sensor(self):
+        if self._ndk_probed:
+            return self._ndk_getter is not None
+        self._ndk_probed = True
+        if not self.is_android():
+            return False
+        lib = self._find_sdl2_lib()
+        if lib is None:
+            return False
+        try:
+            init_sub = getattr(lib, "SDL_InitSubSystem", None)
+            num_fn = getattr(lib, "SDL_NumSensors", None)
+            type_fn = getattr(lib, "SDL_SensorGetDeviceType", None)
+            open_fn = getattr(lib, "SDL_SensorOpen", None)
+            upd_fn = getattr(lib, "SDL_SensorUpdate", None)
+            data_fn = getattr(lib, "SDL_SensorGetData", None)
+            close_fn = getattr(lib, "SDL_SensorClose", None)
+            if not all((init_sub, num_fn, type_fn, open_fn, upd_fn, data_fn)):
+                return False
+            init_sub.argtypes = [ctypes.c_uint32]
+            init_sub.restype = ctypes.c_int
+            num_fn.argtypes = []
+            num_fn.restype = ctypes.c_int
+            type_fn.argtypes = [ctypes.c_int]
+            type_fn.restype = ctypes.c_int
+            open_fn.argtypes = [ctypes.c_int]
+            open_fn.restype = ctypes.c_void_p
+            upd_fn.argtypes = []
+            upd_fn.restype = None
+            data_fn.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_float), ctypes.c_int]
+            data_fn.restype = ctypes.c_int
+            if close_fn is not None:
+                close_fn.argtypes = [ctypes.c_void_p]
+                close_fn.restype = None
+            if init_sub(self.SDL_INIT_SENSOR) < 0:
+                return False
+            accel_idx = None
+            for idx in range(int(num_fn())):
+                if int(type_fn(idx)) == self.SDL_SENSOR_ACCEL:
+                    accel_idx = idx
+                    break
+            if accel_idx is None:
+                return False
+            ptr = open_fn(accel_idx)
+            if not ptr:
+                return False
+            self._ndk_sensor = ptr
+            self._ndk_close_fn = close_fn
+
+            def _read_ndk(_upd=upd_fn, _get=data_fn, _ptr=ptr):
+                _upd()
+                buf = (ctypes.c_float * 3)()
+                if _get(_ptr, buf, 3) == 0:
+                    return (float(buf[0]), float(buf[1]), float(buf[2]))
+                return None
+
+            self._ndk_getter = _read_ndk
+            return True
+        except Exception:
+            return False
+
+    def _probe_sdl(self):
+        if self._sdl_probed:
+            return self._sdl_getter is not None
+        self._sdl_probed = True
+        if not self.is_android():
+            return False
+
+        candidates = []
+        try:
+            from jnius import autoclass
+            activity = autoclass("org.kivy.android.PythonActivity").mActivity
+            if activity is not None:
+                native_dir = activity.getApplicationInfo().nativeLibraryDir
+                if native_dir:
+                    candidates.append(os.path.join(str(native_dir), "libSDL2.so"))
+        except Exception:
+            pass
+
+        try:
+            with open("/proc/self/maps", "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if "libSDL2.so" in line:
+                        parts = line.strip().split()
+                        if parts and parts[-1].endswith("libSDL2.so"):
+                            if parts[-1] not in candidates:
+                                candidates.append(parts[-1])
+                            break
+        except Exception:
+            pass
+
+        candidates.extend(["libSDL2.so", None])
+
+        for cand in candidates:
+            try:
+                lib = ctypes.CDLL(cand)
+                fn = getattr(lib, "Android_JNI_GetAccelerometerValues", None)
+                if fn is None:
+                    continue
+                fn.argtypes = [ctypes.POINTER(ctypes.c_float)]
+                fn.restype = ctypes.c_int
+
+                def _read_sdl(_fn=fn):
+                    buf = (ctypes.c_float * 3)()
+                    if _fn(buf):
+                        # SDLSurface.java calls onNativeAccel(-x/g, y/g, z/g)
+                        return (
+                            -float(buf[0]) * GRAVITY_EARTH,
+                            float(buf[1]) * GRAVITY_EARTH,
+                            float(buf[2]) * GRAVITY_EARTH,
+                        )
+                    return None
+
+                self._sdl_getter = _read_sdl
+                return True
+            except Exception:
+                continue
+        return False
+
+    def _nudge_sdl_surface_sensor(self):
+        if self._sdl_nudge_done or not self.is_android():
+            return
+        self._sdl_nudge_done = True
+        try:
+            from jnius import autoclass
+            surface = autoclass("org.kivy.android.PythonActivity").getSurface()
+            if surface is not None:
+                surface.enableSensor(1, True)
+                return
+        except Exception:
+            pass
+        try:
+            from jnius import autoclass
+            activity = autoclass("org.kivy.android.PythonActivity").mActivity
+            if activity is None:
+                return
+            Class = autoclass("java.lang.Class")
+            sdl_cls = Class.forName("org.libsdl.app.SDLActivity")
+            surf_field = sdl_cls.getDeclaredField("mSurface")
+            surf_field.setAccessible(True)
+            surface = surf_field.get(None)
+            if surface is not None:
+                surface.enableSensor(1, True)  # Sensor.TYPE_ACCELEROMETER == 1
+        except Exception:
+            pass
+
+    def _probe_renpy_hardware(self):
+        if self._hw_probed:
+            return self._hw_backend is not None
+        self._hw_probed = True
+        if not self.is_android():
+            return False
+        try:
+            from jnius import autoclass
+            activity = autoclass("org.kivy.android.PythonActivity").mActivity
+            if activity is None:
+                return False
+            try:
+                Class = autoclass("java.lang.Class")
+                try:
+                    hw_cls = Class.forName("org.renpy.android.Hardware")
+                except Exception:
+                    hw_cls = Class.forName("org.renpy.android.Hardware", True, activity.getClassLoader())
+                ctx_field = hw_cls.getDeclaredField("context")
+                ctx_field.setAccessible(True)
+                if ctx_field.get(None) is None:
+                    ctx_field.set(None, activity)
+            except Exception:
+                pass
+            self._hw_backend = autoclass("org.renpy.android.Hardware")
+            return True
+        except Exception:
+            return False
+
+    def _upgrade_hw_rate(self):
+        """Upgrade org.renpy.android.Hardware listener from SENSOR_DELAY_NORMAL to SENSOR_DELAY_GAME (~50Hz)."""
+        if self._hw_fast_attempted or not self.is_android() or self._hw_backend is None:
+            return
+        self._hw_fast_attempted = True
+        try:
+            from jnius import autoclass
+            activity = autoclass("org.kivy.android.PythonActivity").mActivity
+            sensor_listener = getattr(self._hw_backend, "accelerometerSensor", None)
+            if activity is None or sensor_listener is None:
+                return
+            Context = autoclass("android.content.Context")
+            Sensor = autoclass("android.hardware.Sensor")
+            SensorManager = autoclass("android.hardware.SensorManager")
+            sm = activity.getSystemService(Context.SENSOR_SERVICE)
+            accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) if sm is not None else None
+            if sm is not None and accel is not None:
+                sm.unregisterListener(sensor_listener, accel)
+                sm.registerListener(sensor_listener, accel, SensorManager.SENSOR_DELAY_GAME)
+        except Exception:
+            pass
+
+    def _ensure_hw_enabled(self):
+        if self._hw_enabled:
+            return True
+        if not self._probe_renpy_hardware():
+            return False
+        try:
+            self._hw_backend.accelerometerEnable(True)
+            self._hw_enabled = True
+            self._upgrade_hw_rate()
+            return True
+        except Exception:
+            return False
+
+    def start(self):
+        self._sdl_stale_polls = 0
+        self._hw_fast_attempted = False
+        self._probe_ndk_sensor()
+        self._ensure_hw_enabled()
+        self._probe_sdl()
+
+    def stop(self):
+        if self._ndk_sensor is not None and self._ndk_close_fn is not None:
+            try:
+                self._ndk_close_fn(self._ndk_sensor)
+            except Exception:
+                pass
+            self._ndk_sensor = None
+            self._ndk_getter = None
+            self._ndk_probed = False
+        if self._hw_enabled and self._hw_backend is not None:
+            try:
+                self._hw_backend.accelerometerEnable(False)
+            except Exception:
+                pass
+            self._hw_enabled = False
+        self._hw_fast_attempted = False
+        self._sdl_stale_polls = 0
+        self._last_sdl_accel = None
+
+    def read_roll_deg(self):
+        """Return (roll_deg, source) where source is 'ndk', 'hw', or 'sdl', or None if unavailable."""
+        sample = None
+        source = None
+
+        # 0. Direct Android NDK ASensorManager via libSDL2.so SDL_Sensor* (60Hz)
+        if self._probe_ndk_sensor():
+            try:
+                got = self._ndk_getter()
+                if got is not None:
+                    ax, ay, az = got
+                    if (ax * ax + ay * ay + az * az) > 0.04:
+                        self._last_accel = (ax, ay, az)
+                        self._source = "ndk"
+                        sample = self._last_accel
+                        source = "ndk"
+            except Exception:
+                pass
+
+        # 1. Pure-Java org.renpy.android.Hardware (non-destructive, zero SDL_PumpEvents race)
+        if sample is None and self._ensure_hw_enabled():
+            try:
+                vals = self._hw_backend.accelerometerReading()
+                if vals is not None and len(vals) >= 3:
+                    ax, ay, az = float(vals[0]), float(vals[1]), float(vals[2])
+                    if (ax * ax + ay * ay + az * az) > 0.04:
+                        self._last_accel = (ax, ay, az)
+                        self._source = "hw"
+                        sample = self._last_accel
+                        source = "hw"
+            except Exception:
+                pass
+
+        # 2. Fallback to libSDL2.so with stale-sample expiry so it never freezes
+        if sample is None and self._probe_sdl():
+            try:
+                got = self._sdl_getter()
+                if got is not None:
+                    ax, ay, az = got
+                    if (ax * ax + ay * ay + az * az) > 0.04:
+                        self._last_sdl_accel = (ax, ay, az)
+                        self._last_accel = (ax, ay, az)
+                        self._source = "sdl"
+                        self._sdl_stale_polls = 0
+                        sample = self._last_sdl_accel
+                        source = "sdl"
+            except Exception:
+                pass
+
+            if sample is None:
+                self._sdl_stale_polls += 1
+                if self._sdl_stale_polls == 6:
+                    self._nudge_sdl_surface_sensor()
+                if (
+                    self._last_sdl_accel is not None
+                    and self._sdl_stale_polls <= self.MAX_SDL_STALE_POLLS
+                ):
+                    sample = self._last_sdl_accel
+                    source = "sdl"
+                else:
+                    self._last_sdl_accel = None
+                    if self._source == "sdl":
+                        self._source = None
+
+        if sample is None:
+            return None
+
+        ax, ay, az = sample
+        denom = math.sqrt(ax * ax + ay * ay + az * az)
+        if denom <= 0.0:
+            return None
+        roll_deg = math.atan2(ax, math.sqrt(ay * ay + az * az)) * (180.0 / math.pi)
+        return roll_deg, source
 
 
 # Classic 2-frame 8x6 / 8x5 arcade pixel bitmaps (1 = lit pixel)
@@ -140,6 +523,7 @@ class SpaceInvadersEngine:
         self.filtered_roll = 0.0
         self.steer_norm = 0.0  # [-1..+1]
         self.sensor_simulated = True
+        self.sensor_source = "sim"
         self.manual_move = 0.0  # -1 left, 0 none, +1 right
         self.fire_held = False
 
@@ -726,6 +1110,7 @@ class SpaceInvadersEngine:
             "auto_fire": self.auto_fire,
             "sfx_enabled": self.sfx_enabled,
             "sensor_simulated": self.sensor_simulated,
+            "sensor_source": self.sensor_source,
             "ufo_active": self.ufo is not None,
             "bunker_cells": len(self.bunkers),
         }
@@ -1010,7 +1395,9 @@ class OpenHubModule(BoxLayout):
         super().__init__(orientation="vertical", padding=dp(10), spacing=dp(6), **kwargs)
         self.host = None
         self.engine = SpaceInvadersEngine()
+        self._android_tilt = _AndroidTiltReader()
         self._tick_event = None
+        self._sensor_retry_event = None
         self._keys_down = set()
         self._keyboard_bound = False
         self._last_saved_high = 0
@@ -1251,13 +1638,71 @@ class OpenHubModule(BoxLayout):
     def _on_fire_release(self, *_args):
         self.engine.fire_held = False
 
+    def _read_tilt_sensor(self):
+        """
+        Return (roll_deg, is_simulated, source_tag).
+        Combines host.hardware (same plyer/HardwareBridge path as Solar Energy Studio)
+        with _AndroidTiltReader (pure-Java org.renpy.android.Hardware 50Hz -> SDL2 fallback):
+        - If host.hardware is already using a fast native backend ('hardware'/'sdl'), use it.
+        - Otherwise prefer pure-Java 'hw' (50Hz) when live, else host.hardware 'imu' (plyer),
+          else fresh 'sdl', else desktop simulated fallback.
+        """
+        host_roll = 0.0
+        host_sim = True
+        host_src = "sim"
+
+        if self.host and getattr(self.host, "hardware", None):
+            _, host_roll, host_sim = self.host.hardware.get_orientation_angles()
+            if not host_sim:
+                raw_src = (
+                    self.host.hardware.get_accel_source()
+                    if hasattr(self.host.hardware, "get_accel_source")
+                    else "imu"
+                )
+                host_src = "hw" if raw_src == "hardware" else (raw_src or "imu")
+                if host_src in ("hw", "sdl"):
+                    return host_roll, False, host_src
+
+        if self._android_tilt is not None:
+            fb = self._android_tilt.read_roll_deg()
+            if fb is not None:
+                fb_roll, fb_src = fb
+                # Prefer 50Hz pure-Java Hardware over 5Hz plyer; if host plyer is live, prefer it over SDL
+                if fb_src == "hw" or host_sim:
+                    return fb_roll, False, fb_src
+
+        return host_roll, bool(host_sim), host_src
+
+    def _ensure_sensors_active(self, *_args):
+        """Post-resume health check: re-kick host sensors if still simulated on Android."""
+        self._sensor_retry_event = None
+        if not self.engine.sensor_simulated:
+            return
+        if not (self._android_tilt and self._android_tilt.is_android()):
+            return
+        hw = getattr(self.host, "hardware", None) if self.host else None
+        if hw is not None:
+            plyer_acc = getattr(hw, "plyer_accel", None)
+            if plyer_acc is not None:
+                try:
+                    plyer_acc.disable()
+                except Exception:
+                    pass
+            try:
+                hw.start_sensors()
+            except Exception:
+                pass
+        if self._android_tilt is not None:
+            self._android_tilt.start()
+
     def calibrate_tilt(self):
-        if self.host and self.host.hardware:
-            _, roll, _ = self.host.hardware.get_orientation_angles()
-            self.engine.calibrate_neutral(roll)
-            self._vibrate(35)
-        else:
-            self.engine.calibrate_neutral()
+        if self.engine.sensor_simulated:
+            self._ensure_sensors_active()
+        roll, sim, src = self._read_tilt_sensor()
+        self.engine.sensor_simulated = sim
+        self.engine.sensor_source = src
+        self.engine.calibrate_neutral(roll)
+        self._vibrate(35)
         self.btn_zero.text = "ZERO✓"
         Clock.schedule_once(lambda _dt: setattr(self.btn_zero, "text", "ZERO"), 0.8)
 
@@ -1394,15 +1839,11 @@ class OpenHubModule(BoxLayout):
 
     # --- Main Loop ---
     def _tick(self, dt):
-        raw_roll = None
-        if self.host and getattr(self.host, "hardware", None):
-            _, roll, sim = self.host.hardware.get_orientation_angles()
-            self.engine.sensor_simulated = bool(sim)
-            raw_roll = roll
-        else:
-            self.engine.sensor_simulated = True
+        roll, sim, src = self._read_tilt_sensor()
+        self.engine.sensor_simulated = sim
+        self.engine.sensor_source = src
 
-        events = self.engine.step(dt, raw_roll_deg=raw_roll)
+        events = self.engine.step(dt, raw_roll_deg=roll)
         if events:
             self._dispatch_events(events)
 
@@ -1420,8 +1861,11 @@ class OpenHubModule(BoxLayout):
         self.lbl_lives.text = "♥" * eng.lives if eng.lives > 0 else "DEAD"
 
         rel_tilt = eng.filtered_roll
-        sim_tag = " SIM" if eng.sensor_simulated else " IMU"
-        self.lbl_tilt.text = f"TILT {rel_tilt:+.1f}°{sim_tag}"
+        if eng.sensor_simulated:
+            src_tag = " SIM"
+        else:
+            src_tag = f" {str(eng.sensor_source or 'imu').upper()}"
+        self.lbl_tilt.text = f"TILT {rel_tilt:+.1f}°{src_tag}"
 
         if eng.state == "paused":
             self.overlay_lbl.text = "PAUSED\nTap PLAY to resume"
@@ -1484,6 +1928,8 @@ class OpenHubModule(BoxLayout):
     def on_resume(self):
         if self.host and getattr(self.host, "hardware", None):
             self.host.hardware.start_sensors()
+        if self._android_tilt is not None:
+            self._android_tilt.start()
         if not self._keyboard_bound:
             try:
                 Window.bind(on_key_down=self._on_key_down, on_key_up=self._on_key_up)
@@ -1492,8 +1938,13 @@ class OpenHubModule(BoxLayout):
                 pass
         if self._tick_event is None:
             self._tick_event = Clock.schedule_interval(self._tick, 1.0 / 60.0)
+        if self._sensor_retry_event is None:
+            self._sensor_retry_event = Clock.schedule_once(self._ensure_sensors_active, 0.6)
 
     def on_pause(self):
+        if self._sensor_retry_event is not None:
+            self._sensor_retry_event.cancel()
+            self._sensor_retry_event = None
         if self._tick_event is not None:
             self._tick_event.cancel()
             self._tick_event = None
@@ -1507,6 +1958,8 @@ class OpenHubModule(BoxLayout):
         self.engine.fire_held = False
         self.engine.manual_move = 0.0
         self._save_prefs()
+        if self._android_tilt is not None:
+            self._android_tilt.stop()
         if self.host and getattr(self.host, "hardware", None):
             self.host.hardware.stop_sensors()
         if self.host and hasattr(self.host, "unregister_world_bridge"):

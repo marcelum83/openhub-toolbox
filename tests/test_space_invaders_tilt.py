@@ -3,7 +3,7 @@ import os
 import random
 import tempfile
 
-from core.hardware import HardwareBridge
+from core.hardware import AndroidNativeAccelerometer, GRAVITY_EARTH, HardwareBridge
 from core.module_manager import ModuleManager
 from core.runner import ModuleLoader, verify_module_code
 from core.security import HostAPI
@@ -11,6 +11,7 @@ from modules.space_invaders_tilt.main import (
     ALIEN_COLS,
     ALIEN_ROWS,
     SpaceInvadersEngine,
+    _AndroidTiltReader,
 )
 
 
@@ -233,3 +234,152 @@ def test_space_invaders_tilt_module_scans_verifies_loads_and_bridges():
             assert res_restart["state"]["score"] == 0
         finally:
             widget.on_pause()
+
+
+def test_android_native_accel_sdl_and_hardware_fallback():
+    # Tier 1: org.renpy.android.Hardware pure-Java listener (non-destructive, zero SDL race)
+    class _FakeRenpyHardware:
+        def __init__(self):
+            self.enabled = False
+            self.readings = iter([[0.0, 0.0, 0.0], [3.5, 0.0, 9.1], [3.5, 0.0, 9.1]])
+
+        def accelerometerEnable(self, flag):
+            self.enabled = bool(flag)
+
+        def accelerometerReading(self):
+            return next(self.readings, [3.5, 0.0, 9.1])
+
+    fake_hw_java = _FakeRenpyHardware()
+    accel_hw = AndroidNativeAccelerometer(sdl_getter=None, hw_backend=fake_hw_java)
+    accel_hw._sdl_probed = True
+    hw_bridge = HardwareBridge()
+    hw_bridge.android_accel = accel_hw
+    hw_bridge.plyer_accel = None
+
+    # First read returns defaultRv [0,0,0] -> ignored (still simulated)
+    _, _, sim_init = hw_bridge.get_orientation_angles()
+    assert sim_init is True
+    assert fake_hw_java.enabled is True
+
+    # Second read returns real Android gravity vector (+3.5, 0, 9.1) -> positive roll
+    _, roll_hw, sim_hw = hw_bridge.get_orientation_angles()
+    assert sim_hw is False
+    assert hw_bridge.get_accel_source() == "hardware"
+    assert roll_hw > 15.0
+
+    hw_bridge.stop_sensors()
+    assert fake_hw_java.enabled is False
+
+    # Tier 2: SDL2 Android_JNI_GetAccelerometerValues fallback + stale expiry (never freezes)
+    samples = iter([(-3.4, 0.0, 9.2)])
+    accel_sdl = AndroidNativeAccelerometer(sdl_getter=lambda: next(samples, None), hw_backend=None)
+    accel_sdl._hw_probed = True
+
+    hw_sdl = HardwareBridge()
+    hw_sdl.android_accel = accel_sdl
+    hw_sdl.plyer_accel = None
+
+    pitch1, roll1, sim1 = hw_sdl.get_orientation_angles()
+    assert sim1 is False
+    assert hw_sdl.get_accel_source() == "sdl"
+    assert roll1 < -15.0
+
+    # Brief gaps between 50Hz sensor ticks reuse cached sample
+    pitch2, roll2, sim2 = hw_sdl.get_orientation_angles()
+    assert sim2 is False
+    assert abs(roll2 - roll1) < 1e-6
+    assert abs(pitch2 - pitch1) < 1e-6
+
+    # After MAX_SDL_STALE_POLLS consecutive empty polls (e.g. drained by SDL_sysjoystick),
+    # SDL sample expires instead of freezing forever
+    for _ in range(AndroidNativeAccelerometer.MAX_SDL_STALE_POLLS + 1):
+        _, _, sim_stale = hw_sdl.get_orientation_angles()
+    assert sim_stale is True
+    assert hw_sdl.get_accel_source() == "sim"
+
+
+def test_space_invaders_android_fallback_drives_ship_and_calibrates():
+    mgr = ModuleManager(REPO_ROOT)
+    perm, _ = mgr.scan()
+    desc = [d for d in perm if d.id == "space_invaders_tilt"][0]
+
+    # 1. Legacy APK HardwareBridge where plyer returns simulated (0, 0, True) -> falls back to _AndroidTiltReader
+    class _LegacyBrokenHardware:
+        def start_sensors(self):
+            pass
+
+        def stop_sensors(self):
+            pass
+
+        def get_orientation_angles(self):
+            return 0.0, 0.0, True
+
+        def vibrate(self, ms=25):
+            pass
+
+        def play_tone(self, **kwargs):
+            pass
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+        host = HostAPI(desc.id, hardware_bridge=_LegacyBrokenHardware(), storage_root=tmp_root)
+        widget = ModuleLoader.load_module_widget(desc, host, safe=False)
+        try:
+            # Inject SDL2-backed _AndroidTiltReader with right-tilt sample (-3.6, 0, 9.1)
+            reader = _AndroidTiltReader(sdl_getter=lambda: (-3.6, 0.0, 9.1))
+            reader._hw_probed = True
+            widget._android_tilt = reader
+            start_x = widget.engine.player_x
+            for _ in range(12):
+                widget._tick(0.04)
+
+            assert widget.engine.sensor_simulated is False
+            assert widget.engine.sensor_source == "sdl"
+            assert "SDL" in widget.lbl_tilt.text
+            assert widget.engine.player_x > start_x + 0.04
+
+            # Calibrating zeroes against the live Android fallback angle, not 0.0
+            widget.calibrate_tilt()
+            assert widget.engine.cal_roll < -15.0
+            widget._tick(0.04)
+            assert widget.engine.steer_norm == 0.0
+        finally:
+            widget.on_pause()
+
+    # 2. Live plyer parity (same HardwareBridge path as Solar Energy Studio) works directly
+    class _LegacyWorkingPlyerHardware(_LegacyBrokenHardware):
+        def get_orientation_angles(self):
+            return 10.0, -20.0, False
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+        host = HostAPI(desc.id, hardware_bridge=_LegacyWorkingPlyerHardware(), storage_root=tmp_root)
+        widget = ModuleLoader.load_module_widget(desc, host, safe=False)
+        try:
+            reader = _AndroidTiltReader(sdl_getter=None, hw_backend=None)
+            reader._hw_probed = True
+            reader._sdl_probed = True
+            widget._android_tilt = reader
+            start_x = widget.engine.player_x
+            for _ in range(12):
+                widget._tick(0.04)
+
+            assert widget.engine.sensor_simulated is False
+            assert widget.engine.sensor_source == "imu"
+            assert "IMU" in widget.lbl_tilt.text
+            assert widget.engine.player_x > start_x + 0.04
+        finally:
+            widget.on_pause()
+
+
+def test_ndk_sdl_sensor_takes_priority_and_delivers_live_roll():
+    sample = [-3.4, 0.2, 9.2]
+    accel = AndroidNativeAccelerometer(ndk_getter=lambda: tuple(sample))
+    got = accel.read()
+    assert got is not None
+    ax, ay, az, src = got
+    assert src == "ndk"
+    assert abs(ax - (-3.4)) < 1e-4
+
+    reader = _AndroidTiltReader(ndk_getter=lambda: tuple(sample))
+    roll, rsrc = reader.read_roll_deg()
+    assert rsrc == "ndk"
+    assert roll < -15.0
