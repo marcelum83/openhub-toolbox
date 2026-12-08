@@ -1,0 +1,22 @@
+{
+  "id": "space_invaders_tilt",
+  "name": "Space Invaders Tilt",
+  "version": "1.0.0",
+  "author": "mike",
+  "category": "Apps",
+  "archetype": "app",
+  "badge": "INV",
+  "color": [
+    0.15,
+    0.92,
+    0.45,
+    1.0
+  ],
+  "description": "Tilt-controlled retro Space Invaders arcade game using the Pixel IMU accelerometer, destructible bunkers, UFO bonuses, haptics, and chiptune SFX.",
+  "entrypoint": "main.py",
+  "permissions": [
+    "sensors:accelerometer",
+    "vibrator"
+  ],
+  "trust_level": "trusted"
+}

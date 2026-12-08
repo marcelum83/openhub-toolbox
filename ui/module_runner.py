@@ -28,9 +28,16 @@ class ModuleRunnerScreen(Screen):
         self.forge.bind(on_forge_error=self.on_live_forge_error)
         
         self.layout = BoxLayout(orientation='vertical')
-        
+        with self.layout.canvas.before:
+            Color(*ColorSystem.BG_DARK)
+            self.root_bg = Rectangle(size=self.layout.size, pos=self.layout.pos)
+        self.layout.bind(
+            size=lambda inst, val: setattr(self.root_bg, "size", inst.size) or setattr(self.root_bg, "pos", inst.pos),
+            pos=lambda inst, val: setattr(self.root_bg, "size", inst.size) or setattr(self.root_bg, "pos", inst.pos),
+        )
+
         # 1. Header Bar (Big touch targets)
-        self.header = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(60), padding=[dp(12), dp(8), dp(12), dp(8)], spacing=dp(10))
+        self.header = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(54), padding=[dp(10), dp(7), dp(10), dp(7)], spacing=dp(8))
         with self.header.canvas.before:
             Color(*ColorSystem.SURFACE)
             self.header_bg = Rectangle(size=self.header.size, pos=self.header.pos)
@@ -40,105 +47,76 @@ class ModuleRunnerScreen(Screen):
         self.btn_back = Button(
             text="◀ DECK",
             size_hint_x=None,
-            width=dp(95),
+            width=dp(86),
             background_normal="",
             background_color=ColorSystem.SURFACE_HOVER,
             color=ColorSystem.PRIMARY,
             bold=True,
-            font_size="15sp"
+            font_size="13sp"
         )
         self.btn_back.bind(on_release=self.on_back_clicked)
         self.header.add_widget(self.btn_back)
         
-        # Module Title
+        # Module Title (single-line ellipsized so long titles never clip vertically)
         self.lbl_title = Label(
             text="Module",
-            font_size="18sp",
+            font_size="15sp",
             bold=True,
             color=ColorSystem.TEXT_PRIMARY,
             halign='left',
-            valign='middle'
+            valign='middle',
+            shorten=True,
+            shorten_from='right',
+            max_lines=1,
         )
         self.lbl_title.bind(size=self.lbl_title.setter('text_size'))
         self.header.add_widget(self.lbl_title)
         
         # Fork Button
         self.btn_fork = Button(
-            text="📑 FORK",
+            text="✦ FORK",
             size_hint_x=None,
-            width=dp(80),
+            width=dp(74),
             background_normal="",
             background_color=ColorSystem.SURFACE_HOVER,
             color=ColorSystem.TEXT_PRIMARY,
             bold=True,
-            font_size="13sp"
+            font_size="12sp"
         )
         self.btn_fork.bind(on_release=self.fork_current_module)
         self.header.add_widget(self.btn_fork)
 
         # Edit in Forge Button
         self.btn_edit_code = Button(
-            text="✏️ CODE",
+            text="✎ CODE",
             size_hint_x=None,
-            width=dp(80),
+            width=dp(74),
             background_normal="",
             background_color=ColorSystem.SURFACE_HOVER,
             color=ColorSystem.TEXT_PRIMARY,
             bold=True,
-            font_size="13sp"
+            font_size="12sp"
         )
         self.btn_edit_code.bind(on_release=self.open_in_forge)
         self.header.add_widget(self.btn_edit_code)
         
         self.layout.add_widget(self.header)
         
-        # 2. Viewport Container for the loaded module widget
+        # 2. Full-Height Dark Viewport Container for the loaded module widget
         self.viewport = BoxLayout(orientation='vertical')
+        with self.viewport.canvas.before:
+            Color(*ColorSystem.BG_DARK)
+            self.viewport_bg = Rectangle(size=self.viewport.size, pos=self.viewport.pos)
+        self.viewport.bind(
+            size=lambda inst, val: setattr(self.viewport_bg, "size", inst.size) or setattr(self.viewport_bg, "pos", inst.pos),
+            pos=lambda inst, val: setattr(self.viewport_bg, "size", inst.size) or setattr(self.viewport_bg, "pos", inst.pos),
+        )
         self.layout.add_widget(self.viewport)
-        
-        # 3. Bottom Inline Live AI Mutator Bar
-        self.mutate_bar = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(60), padding=[dp(10), dp(8), dp(10), dp(8)], spacing=dp(8))
-        with self.mutate_bar.canvas.before:
-            Color(*ColorSystem.SURFACE)
-            self.mutate_bg = Rectangle(size=self.mutate_bar.size, pos=self.mutate_bar.pos)
-        self.mutate_bar.bind(size=self._update_mutate_rect, pos=self._update_mutate_rect)
-
-        self.txt_mutate = TextInput(
-            hint_text="⚡ Tweak live: e.g. 'Add gallons & drawing'...",
-            multiline=False,
-            font_size="14sp",
-            background_color=ColorSystem.BG_DARK,
-            foreground_color=ColorSystem.TEXT_PRIMARY,
-            hint_text_color=ColorSystem.TEXT_HINT,
-            cursor_color=ColorSystem.SECONDARY,
-            padding=[dp(10), dp(10), dp(10), dp(10)]
-        )
-        self.txt_mutate.bind(on_text_validate=self.trigger_inline_mutation)
-        self.mutate_bar.add_widget(self.txt_mutate)
-
-        self.btn_mutate = Button(
-            text="⚡ TWEAK",
-            size_hint_x=None,
-            width=dp(100),
-            background_normal="",
-            background_color=ColorSystem.SECONDARY,
-            color=ColorSystem.TEXT_PRIMARY,
-            bold=True,
-            font_size="13sp"
-        )
-        self.btn_mutate.bind(on_release=self.trigger_inline_mutation)
-        self.mutate_bar.add_widget(self.btn_mutate)
-
-        self.layout.add_widget(self.mutate_bar)
         self.add_widget(self.layout)
 
     def _update_header_rect(self, instance, value):
         self.header_bg.pos = instance.pos
         self.header_bg.size = instance.size
-
-    def _update_mutate_rect(self, instance, value):
-        self.mutate_bg.pos = instance.pos
-        self.mutate_bg.size = instance.size
 
     def set_module(self, descriptor, widget):
         prev_widget = self.active_module_widget
@@ -200,32 +178,13 @@ class ModuleRunnerScreen(Screen):
         except Exception as e:
             print(f"Error opening code in forge: {e}")
 
-    def trigger_inline_mutation(self, instance):
-        instruction = self.txt_mutate.text.strip()
-        if not instruction or not self.active_descriptor:
-            return
-        
-        try:
-            current_code = self.app_manager.module_mgr.read_code(self.active_descriptor)
-        except Exception as e:
-            print(f"Failed to read current code: {e}")
-            return
-
-        self.btn_mutate.text = "⏳ ..."
-        is_json = self.active_descriptor.entrypoint.lower().endswith(".json")
-        self.forge.mutate(current_code, instruction, is_json=is_json)
-
     def on_live_forge_success(self, instance, action, new_code, explanation):
         if action != "mutate":
             return
-        self.btn_mutate.text = "⚡ TWEAK"
-        self.txt_mutate.text = ""
         if not self.active_descriptor:
             return
-
         self.app_manager.module_mgr.save_code(self.active_descriptor, new_code)
         self.app_manager.launch_module(self.active_descriptor)
 
     def on_live_forge_error(self, instance, action, error_msg):
-        self.btn_mutate.text = "⚡ TWEAK"
         print(f"[LiveForge Error] {error_msg}")

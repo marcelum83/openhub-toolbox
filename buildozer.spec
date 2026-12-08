@@ -22,7 +22,7 @@ source.exclude_patterns = settings.json,.env,tests/*,.git/*,tools/*,input/*,modu
 version = 1.0.0
 
 # (list) Application requirements
-requirements = python3, kivy==2.3.1, kivymd==1.2.0, plyer, pygments, requests, urllib3, certifi, charset-normalizer, idna
+requirements = python3, kivy==2.3.1, plyer, pygments, requests, urllib3, certifi, charset-normalizer, idna
 
 # (str) Supported orientations
 orientation = portrait

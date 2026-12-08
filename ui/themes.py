@@ -2,6 +2,38 @@
 OpenHub Design System & Color Tokens
 Obsidian dark background with glowing neon cyberpunk accents.
 """
+import os
+
+
+def register_bundled_fonts():
+    """Register bundled DejaVu Sans & Mono fonts so symbols/code render cleanly without tofu boxes."""
+    try:
+        from kivy.core.text import LabelBase
+        root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        fonts_dir = os.path.join(root_dir, "assets", "fonts")
+        sans_reg = os.path.join(fonts_dir, "DejaVuSans.ttf")
+        sans_bold = os.path.join(fonts_dir, "DejaVuSans-Bold.ttf")
+        mono_reg = os.path.join(fonts_dir, "DejaVuSansMono.ttf")
+        mono_bold = os.path.join(fonts_dir, "DejaVuSansMono-Bold.ttf")
+        if os.path.isfile(sans_reg):
+            LabelBase.register(
+                name="Roboto",
+                fn_regular=sans_reg,
+                fn_bold=sans_bold if os.path.isfile(sans_bold) else sans_reg,
+            )
+        if os.path.isfile(mono_reg):
+            LabelBase.register(
+                name="Mono",
+                fn_regular=mono_reg,
+                fn_bold=mono_bold if os.path.isfile(mono_bold) else mono_reg,
+            )
+    except Exception:
+        pass
+
+
+register_bundled_fonts()
+
+
 class ColorSystem:
     # Backgrounds
     BG_DARK = (0.05, 0.05, 0.08, 1.0)       # #0D0D14
@@ -79,6 +111,14 @@ class ColorSystem:
         "eclipse_mud": {"badge": "EP", "symbol": "***", "bg": (0.12, 0.05, 0.22, 1.0), "border": (0.02, 0.71, 0.83, 1.0), "accent": (0.70, 0.40, 1.0, 1.0)},
         "eclipse_survivors": {"badge": "SURV", "symbol": "+x+", "bg": (0.22, 0.06, 0.08, 1.0), "border": (0.95, 0.45, 0.15, 1.0), "accent": (1.0, 0.65, 0.25, 1.0)},
         "settings": {"badge": "CFG", "symbol": "{*}", "bg": (0.12, 0.12, 0.16, 1.0), "border": (0.60, 0.60, 0.70, 1.0), "accent": (0.80, 0.80, 0.90, 1.0)},
+        "pcb_lab": {"badge": "PCB", "symbol": "⇄", "bg": (0.04, 0.20, 0.16, 1.0), "border": (0.15, 0.92, 0.74, 1.0), "accent": (0.30, 1.0, 0.84, 1.0)},
+        "agy_terminal": {"badge": "AGY", "symbol": ">_", "bg": (0.06, 0.16, 0.24, 1.0), "border": (0.15, 0.92, 0.96, 1.0), "accent": (0.35, 0.98, 1.0, 1.0)},
+        "earthship_thermal_sim": {"badge": "THRM", "symbol": "☀", "bg": (0.05, 0.18, 0.20, 1.0), "border": (0.02, 0.78, 0.86, 1.0), "accent": (0.22, 0.92, 0.98, 1.0)},
+        "solar_energy": {"badge": "SOL", "symbol": "☀", "bg": (0.22, 0.15, 0.04, 1.0), "border": (0.98, 0.72, 0.16, 1.0), "accent": (1.0, 0.84, 0.30, 1.0)},
+        "solar_panel_calc": {"badge": "PV", "symbol": "⚡", "bg": (0.20, 0.13, 0.05, 1.0), "border": (0.95, 0.64, 0.18, 1.0), "accent": (1.0, 0.78, 0.34, 1.0)},
+        "van_microgrid": {"badge": "GRID", "symbol": "⚡", "bg": (0.05, 0.20, 0.16, 1.0), "border": (0.14, 0.84, 0.62, 1.0), "accent": (0.30, 0.98, 0.76, 1.0)},
+        "greenhouse_loop": {"badge": "GROW", "symbol": "✦", "bg": (0.05, 0.20, 0.12, 1.0), "border": (0.18, 0.84, 0.44, 1.0), "accent": (0.35, 0.96, 0.58, 1.0)},
+        "space_invaders_tilt": {"badge": "INV", "symbol": "★", "bg": (0.14, 0.08, 0.24, 1.0), "border": (0.64, 0.40, 0.98, 1.0), "accent": (0.80, 0.60, 1.0, 1.0)},
     }
 
     @classmethod

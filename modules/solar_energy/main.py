@@ -499,7 +499,7 @@ class OpenHubModule(BoxLayout):
         # 1. Header Row
         header = BoxLayout(size_hint_y=None, height=dp(34), spacing=dp(8))
         self.title_lbl = Label(
-            text="☀️ Solar Energy Studio",
+            text="☀ Solar Energy Studio",
             font_size=sp(17),
             bold=True,
             color=(0.98, 0.74, 0.14, 1.0),

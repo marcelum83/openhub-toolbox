@@ -16,6 +16,7 @@ from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
+from kivy.uix.widget import Widget
 from kivy.utils import platform
 
 
@@ -119,24 +120,36 @@ class OpenHubModule(BoxLayout):
         term_box.bind(pos=self._sync_term_bg, size=self._sync_term_bg)
 
         self.scroll = ScrollView(size_hint=(1, 1), do_scroll_x=False)
+        self._log_holder = BoxLayout(orientation="vertical", size_hint_y=None)
         self.lbl_log = Label(
-            text="Ready. Type an Antigravity prompt or toggle SHELL mode.",
+            text="Ready. Type an Antigravity prompt, tap MIC to speak, or toggle SHELL.",
             font_size=sp(12),
+            font_name="Mono",
             color=(0.82, 0.94, 0.90, 1.0),
             halign="left",
             valign="top",
             size_hint_y=None,
             markup=False,
         )
-        self.lbl_log.bind(
-            width=lambda inst, val: setattr(inst, "text_size", (max(dp(100), val - dp(8)), None)),
-            texture_size=lambda inst, val: setattr(inst, "height", max(dp(120), val[1] + dp(16))),
-        )
-        self.scroll.add_widget(self.lbl_log)
+        self._log_spacer = Widget(size_hint_y=1)
+        self._log_holder.add_widget(self.lbl_log)
+        self._log_holder.add_widget(self._log_spacer)
+
+        def _sync_log_layout(*_a):
+            tw = max(dp(100), self.scroll.width - dp(8))
+            self.lbl_log.text_size = (tw, None)
+            self.lbl_log.texture_update()
+            th = self.lbl_log.texture_size[1] + dp(16)
+            self.lbl_log.height = th
+            self._log_holder.height = max(self.scroll.height, th)
+
+        self.scroll.bind(size=_sync_log_layout)
+        self.lbl_log.bind(text=_sync_log_layout)
+        self.scroll.add_widget(self._log_holder)
         term_box.add_widget(self.scroll)
         self.add_widget(term_box)
 
-        # 4. Input Row
+        # 4. Input Row (Prompt + Voice MIC + RUN)
         in_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(46), spacing=dp(6))
         self.txt_input = TextInput(
             hint_text="Ask agy: e.g. 'create a solar panel tilt module'...",
@@ -151,10 +164,23 @@ class OpenHubModule(BoxLayout):
         self.txt_input.bind(on_text_validate=self.on_send)
         in_row.add_widget(self.txt_input)
 
+        self.btn_mic = Button(
+            text="MIC",
+            size_hint_x=None,
+            width=dp(54),
+            background_normal="",
+            background_color=(0.18, 0.16, 0.30, 1.0),
+            color=(0.82, 0.72, 1.0, 1.0),
+            bold=True,
+            font_size=sp(11),
+        )
+        self.btn_mic.bind(on_release=self.on_voice_input)
+        in_row.add_widget(self.btn_mic)
+
         self.btn_send = Button(
             text="RUN",
             size_hint_x=None,
-            width=dp(72),
+            width=dp(64),
             background_normal="",
             background_color=(0.08, 0.62, 0.48, 1.0),
             color=(1, 1, 1, 1),
@@ -165,6 +191,7 @@ class OpenHubModule(BoxLayout):
         in_row.add_widget(self.btn_send)
         self.add_widget(in_row)
 
+        self._voice = None
         self._detect_target()
 
     def _sync_bg(self, *_args):
@@ -355,6 +382,30 @@ class OpenHubModule(BoxLayout):
             Clock.schedule_once(lambda _dt: self._append_log(msg), 0)
 
         threading.Thread(target=_worker, daemon=True).start()
+
+    def on_voice_input(self, *_args):
+        """Trigger Android SpeechRecognizer (or desktop mock) to dictate a prompt into AGY Terminal."""
+        if self.busy:
+            return
+        try:
+            from core.voice import VoiceBridge
+
+            def _on_text(spoken):
+                self.btn_mic.text = "MIC"
+                if spoken and spoken.strip():
+                    self.txt_input.text = spoken.strip()
+                    self._append_log(f"[VOICE] Heard: {spoken.strip()}")
+
+            def _on_err(err):
+                self.btn_mic.text = "MIC"
+                self._append_log(f"[VOICE] {err}")
+
+            self.btn_mic.text = "● REC"
+            self._voice = VoiceBridge(on_result_callback=_on_text, on_error_callback=_on_err)
+            self._voice.start_listening()
+        except Exception as exc:
+            self.btn_mic.text = "MIC"
+            self._append_log(f"[VOICE] Unavailable: {exc}")
 
     def on_send(self, *_args):
         text = self.txt_input.text.strip()

@@ -284,7 +284,7 @@ class LauncherScreen(Screen):
             self.btn_back_apps = Button(
                 text="◀ APPS",
                 size_hint_x=None,
-                width=dp(64),
+                width=dp(68),
                 font_size="10sp",
                 bold=True,
                 background_normal="",
@@ -297,16 +297,17 @@ class LauncherScreen(Screen):
 
         self.lbl_time = Label(
             text="12:00",
-            font_size="20sp",
+            font_size="18sp",
             bold=True,
             color=ColorSystem.TEXT_PRIMARY,
             size_hint_x=None,
-            width=dp(62),
+            width=dp(70),
             halign='left',
             valign='middle',
         )
         self.lbl_time.bind(size=self.lbl_time.setter('text_size'))
-        self.top_toast_bar.add_widget(self.lbl_time)
+        if not self.pcb_lab_mode:
+            self.top_toast_bar.add_widget(self.lbl_time)
 
         hdr_meta = BoxLayout(orientation='vertical', size_hint_x=1, spacing=0)
         self.lbl_date = Label(
@@ -325,9 +326,9 @@ class LauncherScreen(Screen):
 
         self.lbl_toast = Label(
             text=(
-                "Tap chip to pulse  |  Corner / 2x-tap to expand"
+                "Tap chip to pulse  |  2x-tap to expand"
                 if self.pcb_lab_mode
-                else "Tap app to launch  |  Hold to drag  |  Paste or drop .py"
+                else "Tap app to launch  |  Hold to drag"
             ),
             font_size="10sp",
             bold=True,
@@ -345,7 +346,7 @@ class LauncherScreen(Screen):
         self.btn_ai_pill = Button(
             text="ACE",
             size_hint_x=None,
-            width=dp(48),
+            width=dp(44),
             font_size="10sp",
             bold=True,
             background_normal="",
@@ -354,7 +355,8 @@ class LauncherScreen(Screen):
             always_release=True,
         )
         self.btn_ai_pill.bind(on_release=lambda x: setattr(self.manager, 'current', 'agent'))
-        self.top_toast_bar.add_widget(self.btn_ai_pill)
+        if not self.pcb_lab_mode:
+            self.top_toast_bar.add_widget(self.btn_ai_pill)
 
         self.btn_new_chip = Button(
             text="+ CHIP",
@@ -448,7 +450,7 @@ class LauncherScreen(Screen):
         self.btn_scenes.bind(on_release=lambda *_: self.prompt_deck_scenes())
 
         self.btn_flip_deck = Button(
-            text="<-> FLIP PCB",
+            text="⇄ FLIP PCB",
             size_hint_x=None,
             width=dp(84),
             font_size="10sp",
@@ -461,22 +463,55 @@ class LauncherScreen(Screen):
         self.btn_flip_deck.bind(on_release=lambda *_: self.flip_deck())
 
         if self.pcb_lab_mode:
+            # Row 1: Navigation, live CA tick badge, +CHIP, and FLIP PCB (fits 440px cleanly)
             for w in (
-                self.btn_new_chip,
                 self.lbl_ca_badge,
-                self.btn_zoom_out,
-                self.btn_zoom_reset,
-                self.btn_zoom_in,
-                self.btn_xray,
-                self.btn_scenes,
+                self.btn_new_chip,
                 self.btn_flip_deck,
             ):
                 self.top_toast_bar.add_widget(w)
+            self.home_container.add_widget(self.top_toast_bar)
+
+            # Row 2: Slim PCB Control Sub-Bar (X-RAY, BOARD selector, Zoom, ACE)
+            self.pcb_sub_bar = BoxLayout(
+                orientation='horizontal',
+                size_hint_y=None,
+                height=dp(36),
+                padding=[dp(10), dp(4), dp(10), dp(4)],
+                spacing=dp(6),
+            )
+            with self.pcb_sub_bar.canvas.before:
+                Color(0.06, 0.07, 0.10, 1.0)
+                self._sub_bg = Rectangle(pos=self.pcb_sub_bar.pos, size=self.pcb_sub_bar.size)
+                Color(0.14, 0.20, 0.28, 0.85)
+                self._sub_line = Line(points=[0, 0, 0, 0], width=1.0)
+
+            def _sync_sub(*_a):
+                self._sub_bg.pos = self.pcb_sub_bar.pos
+                self._sub_bg.size = self.pcb_sub_bar.size
+                self._sub_line.points = [self.pcb_sub_bar.x, self.pcb_sub_bar.y, self.pcb_sub_bar.right, self.pcb_sub_bar.y]
+
+            self.pcb_sub_bar.bind(pos=_sync_sub, size=_sync_sub)
+            self.btn_scenes.size_hint_x = 1
+            self.btn_xray.width = dp(60)
+            self.btn_zoom_out.width = dp(28)
+            self.btn_zoom_reset.width = dp(46)
+            self.btn_zoom_in.width = dp(28)
+            for w in (
+                self.btn_xray,
+                self.btn_scenes,
+                self.btn_zoom_out,
+                self.btn_zoom_reset,
+                self.btn_zoom_in,
+                self.btn_ai_pill,
+            ):
+                self.pcb_sub_bar.add_widget(w)
+            self.home_container.add_widget(self.pcb_sub_bar)
         else:
             self.btn_header_paste = Button(
-                text="PASTE .PY",
+                text="⊕ PASTE",
                 size_hint_x=None,
-                width=dp(72),
+                width=dp(68),
                 font_size="10sp",
                 bold=True,
                 background_normal="",
@@ -490,7 +525,7 @@ class LauncherScreen(Screen):
             self.btn_open_pcb_lab = Button(
                 text="PCB LAB",
                 size_hint_x=None,
-                width=dp(68),
+                width=dp(66),
                 font_size="10sp",
                 bold=True,
                 background_normal="",
@@ -506,8 +541,7 @@ class LauncherScreen(Screen):
                 )
             )
             self.top_toast_bar.add_widget(self.btn_open_pcb_lab)
-
-        self.home_container.add_widget(self.top_toast_bar)
+            self.home_container.add_widget(self.top_toast_bar)
 
         # 1B. Flippable Stage: Front Tactile Switchboard <-> Back Wireworld+ Copper PCB
         self.deck_stage = FloatLayout(size_hint=(1, 1))
@@ -693,7 +727,9 @@ class LauncherScreen(Screen):
             size_hint=(1, 1),
             pos_hint={'x': 0, 'y': -1.05},
             padding=[dp(12), dp(8), dp(12), dp(12)],
-            spacing=dp(8)
+            spacing=dp(8),
+            opacity=0.0,
+            disabled=True,
         )
         with self.drawer_overlay.canvas.before:
             Color(0.07, 0.07, 0.11, 1.0)
@@ -759,7 +795,7 @@ class LauncherScreen(Screen):
         # Search Bar
         search_box = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(46), spacing=dp(8))
         self.txt_search = TextInput(
-            hint_text='🔍 Search all apps and tools...',
+            hint_text='Search all apps and tools...',
             multiline=False,
             font_size="15sp",
             background_color=ColorSystem.SURFACE,
@@ -1036,6 +1072,9 @@ class LauncherScreen(Screen):
     def toggle_app_drawer(self, open_drawer):
         self.drawer_open = open_drawer
         Animation.cancel_all(self.drawer_overlay)
+        if open_drawer:
+            self.drawer_overlay.disabled = False
+            self.drawer_overlay.opacity = 1.0
         target_y = 0.0 if open_drawer else -1.05
         anim = Animation(pos_hint={'x': 0, 'y': target_y}, duration=0.20, t='out_cubic')
 
@@ -1056,6 +1095,9 @@ class LauncherScreen(Screen):
             _sync_drawer_pos()
             Clock.schedule_once(_sync_drawer_pos, 0)
             self.home_container.opacity = 0.0 if self.drawer_open else 1.0
+            if not self.drawer_open:
+                self.drawer_overlay.opacity = 0.0
+                self.drawer_overlay.disabled = True
 
         if not open_drawer:
             self.home_container.opacity = 1.0
@@ -1345,6 +1387,7 @@ class LauncherScreen(Screen):
                 launcher_screen=self,
                 is_home=True,
                 tile_state=t_state,
+                app_card_mode=(not self.pcb_lab_mode),
             )
             tile_w._grid_cell = cell
             if hasattr(tile_w, "set_xray_mode"):
@@ -1433,14 +1476,14 @@ class LauncherScreen(Screen):
                 self.xray_overlay.set_visible_override(not self.is_deck_flipped)
             if self.is_deck_flipped:
                 self.deck_card_holder.add_widget(self.deck_pcb_panel)
-                self.btn_flip_deck.text = "<-> FRONT DECK"
+                self.btn_flip_deck.text = "⇄ FRONT"
                 self.btn_flip_deck.background_color = (0.34, 0.22, 0.12, 1.0)
                 self.btn_flip_deck.color = (1.0, 0.78, 0.34, 1.0)
                 self.deck_pcb_panel.refresh()
                 self.show_toast("PCB UNDERSIDE  |  Paint copper traces & spark signals")
             else:
                 self.deck_card_holder.add_widget(self.home_scroll)
-                self.btn_flip_deck.text = "<-> FLIP PCB"
+                self.btn_flip_deck.text = "⇄ FLIP PCB"
                 self.btn_flip_deck.background_color = (0.10, 0.24, 0.30, 1.0)
                 self.btn_flip_deck.color = (0.15, 0.94, 1.0, 1.0)
                 self.show_toast("TACTILE MATRIX  |  Tap cap to pulse  |  Corner/2x-tap to expand")

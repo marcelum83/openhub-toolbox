@@ -267,7 +267,7 @@ class OpenHubModule(BoxLayout):
         # 1. Header Row
         header = BoxLayout(size_hint_y=None, height=dp(36), spacing=dp(8))
         self.title_lbl = Label(
-            text="☀️ Earthship Thermal Sim",
+            text="☀ Earthship Thermal Sim",
             font_size=sp(17),
             bold=True,
             color=(0.02, 0.71, 0.83, 1.0),

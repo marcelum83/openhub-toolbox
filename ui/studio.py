@@ -10,12 +10,20 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
+from kivy.uix.codeinput import CodeInput
 from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.graphics import Color, Rectangle
 from kivy.clock import Clock
 from ui.themes import ColorSystem
+
+try:
+    from pygments.lexers import PythonLexer
+    from pygments.styles import get_style_by_name
+except Exception:
+    PythonLexer = None
+    get_style_by_name = None
 
 STARTER_CODE = """# OpenHub Dynamic Module
 from kivy.uix.boxlayout import BoxLayout
@@ -105,68 +113,71 @@ class ForgeStudioScreen(Screen):
 
         self.lbl_editor_title = Label(
             text="⚡ FORGE STUDIO",
-            font_size="18sp",
+            font_size="16sp",
             bold=True,
             color=ColorSystem.SECONDARY,
             halign='left',
-            valign='middle'
+            valign='middle',
+            shorten=True,
+            shorten_from='right',
+            max_lines=1,
         )
         self.lbl_editor_title.bind(size=self.lbl_editor_title.setter('text_size'))
         nav.add_widget(self.lbl_editor_title)
         root.add_widget(nav)
 
-        # 2. Action Toolbar: [▶ RUN LIVE] [💾 SAVE] [➕ NEW]
-        toolbar = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(52), padding=[dp(12), dp(6), dp(12), dp(6)], spacing=dp(8))
+        # 2. Action Toolbar: [▶ RUN] [SAVE] [+ NEW] [.PY] [⎘ PASTE]
+        toolbar = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(48), padding=[dp(10), dp(5), dp(10), dp(5)], spacing=dp(6))
         
         btn_run = Button(
-            text="▶ RUN LIVE",
+            text="▶ RUN",
             background_normal="",
             background_color=ColorSystem.SUCCESS,
             color=(1, 1, 1, 1),
             bold=True,
-            font_size="14sp"
+            font_size="13sp"
         )
         btn_run.bind(on_release=self.run_code_live)
         toolbar.add_widget(btn_run)
 
         btn_save = Button(
-            text="💾 SAVE FILE",
+            text="SAVE",
             background_normal="",
             background_color=ColorSystem.PRIMARY,
             color=ColorSystem.BG_DARK,
             bold=True,
-            font_size="14sp"
+            font_size="13sp"
         )
         btn_save.bind(on_release=self.save_current_file)
         toolbar.add_widget(btn_save)
 
         btn_new = Button(
-            text="➕ NEW",
-            size_hint_x=0.3,
+            text="+ NEW",
+            size_hint_x=0.65,
             background_normal="",
             background_color=ColorSystem.SURFACE_HOVER,
             color=ColorSystem.TEXT_PRIMARY,
             bold=True,
-            font_size="13sp"
+            font_size="12sp"
         )
         btn_new.bind(on_release=self.new_scratch_file)
         toolbar.add_widget(btn_new)
 
         btn_import = Button(
-            text="📂 .PY",
-            size_hint_x=0.35,
+            text=".PY",
+            size_hint_x=0.55,
             background_normal="",
             background_color=(0.12, 0.24, 0.34, 1.0),
             color=(0.30, 0.92, 1.0, 1.0),
             bold=True,
-            font_size="13sp"
+            font_size="12sp"
         )
         btn_import.bind(on_release=self.prompt_import_python)
         toolbar.add_widget(btn_import)
 
         btn_paste = Button(
-            text="📋 PASTE",
-            size_hint_x=0.38,
+            text="⊕ PASTE",
+            size_hint_x=0.78,
             background_normal="",
             background_color=(0.18, 0.16, 0.32, 1.0),
             color=(0.82, 0.72, 1.0, 1.0),
@@ -177,33 +188,47 @@ class ForgeStudioScreen(Screen):
         toolbar.add_widget(btn_paste)
         root.add_widget(toolbar)
 
-        # 3. Touch Code Editor
-        self.code_editor = TextInput(
-            text=STARTER_CODE,
-            font_size="14sp",
-            background_color=ColorSystem.SURFACE,
-            foreground_color=ColorSystem.TEXT_PRIMARY,
-            cursor_color=ColorSystem.PRIMARY,
-            padding=[dp(12), dp(12), dp(12), dp(12)]
-        )
+        # 3. Monospace Syntax-Highlighted Code Editor
+        editor_kwargs = {
+            "text": STARTER_CODE,
+            "font_size": "13sp",
+            "font_name": "Mono",
+            "background_color": (0.06, 0.07, 0.10, 1.0),
+            "foreground_color": ColorSystem.TEXT_PRIMARY,
+            "cursor_color": ColorSystem.PRIMARY,
+            "padding": [dp(12), dp(12), dp(12), dp(12)],
+        }
+        if PythonLexer is not None:
+            editor_kwargs["lexer"] = PythonLexer()
+            if get_style_by_name is not None:
+                try:
+                    editor_kwargs["style"] = get_style_by_name("monokai")
+                except Exception:
+                    pass
+            self.code_editor = CodeInput(**editor_kwargs)
+        else:
+            self.code_editor = TextInput(**editor_kwargs)
         root.add_widget(self.code_editor)
 
         # 4. Status / Console Bar
         self.lbl_status = Label(
             text="Ready. Edit code or enter instruction below.",
-            font_size="13sp",
+            font_size="12sp",
             color=ColorSystem.TEXT_MUTED,
             size_hint_y=None,
-            height=dp(30),
-            halign='left'
+            height=dp(28),
+            halign='left',
+            valign='middle',
+            padding=[dp(12), 0],
+            shorten=True,
         )
         self.lbl_status.bind(size=self.lbl_status.setter('text_size'))
         root.add_widget(self.lbl_status)
 
         # 5. Agent Prompt Bar
-        prompt_box = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(58), padding=[dp(12), dp(8), dp(12), dp(8)], spacing=dp(8))
+        prompt_box = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(54), padding=[dp(10), dp(6), dp(10), dp(6)], spacing=dp(8))
         self.prompt_input = TextInput(
-            hint_text="🤖 Ask AI to mutate: e.g. 'Add gallons & drawing'...",
+            hint_text="Ask AI to mutate: e.g. 'Add gallons & drawing'...",
             multiline=False,
             font_size="14sp",
             background_color=ColorSystem.SURFACE,
@@ -246,7 +271,7 @@ class ForgeStudioScreen(Screen):
     def load_descriptor_for_editing(self, descriptor, code):
         self.active_descriptor = descriptor
         self.code_editor.text = code
-        self.lbl_editor_title.text = f"✏️ {descriptor.name}"
+        self.lbl_editor_title.text = f"✎ {descriptor.name}"
         self.lbl_status.text = f"Editing: {descriptor.id}"
 
     def new_scratch_file(self, instance):

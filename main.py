@@ -39,9 +39,13 @@ if platform == 'linux':
     except Exception:
         pass
 
-from kivymd.app import MDApp
+from kivy.app import App
+from kivy.core.window import Window
 from kivy.uix.screenmanager import ScreenManager, FadeTransition
 from kivy.clock import Clock
+
+from ui.themes import ColorSystem, register_bundled_fonts
+register_bundled_fonts()
 
 from core.hardware import HardwareBridge
 from core.module_manager import ModuleManager
@@ -61,11 +65,10 @@ class OpenHubScreenManager(ScreenManager):
         super().__init__(transition=FadeTransition(duration=0.15), **kwargs)
 
 
-class OpenHubApp(MDApp):
+class OpenHubApp(App):
     def build(self):
         self.title = "OpenHub"
-        self.theme_cls.theme_style = "Dark"
-        self.theme_cls.primary_palette = "Cyan"
+        Window.clearcolor = ColorSystem.BG_DARK
 
         # Initialize Core Systems
         self.hardware = HardwareBridge()

@@ -50,9 +50,11 @@ class TactileTileWidget(BoxLayout):
         is_home=False,
         tile_state=None,
         compact_dock=False,
+        app_card_mode=False,
         **kwargs,
     ):
         self.compact_dock = bool(compact_dock)
+        self.app_card_mode = bool(app_card_mode)
         self.descriptor = descriptor
         self.system_shortcut = system_shortcut
         self.launcher_screen = launcher_screen
@@ -115,6 +117,7 @@ class TactileTileWidget(BoxLayout):
 
         self.mod_id = mod_id
         self.app_name = name
+        self.app_category = str(cat or "Apps").upper()
         self.meta = ColorSystem.get_icon_meta(mod_id, cat, is_scratch)
 
         # Keycap container (kept named `icon_badge` for smooth WidgetCardOverlay morphing)
@@ -237,6 +240,15 @@ class TactileTileWidget(BoxLayout):
         if not self._show_tactile_chrome:
             return
         accent = self.meta["accent"]
+        if self.app_card_mode:
+            # Clean Apps-First card: subtle top badge pill + optional sensor readout pill only
+            if self._oled_box is not None:
+                ox, oy, ow, oh = self._oled_box
+                self._hw_group.add(Color(0.03, 0.04, 0.07, 0.85))
+                self._hw_group.add(RoundedRectangle(pos=(ox, oy), size=(ow, oh), radius=[dp(7)]))
+                self._hw_group.add(Color(accent[0], accent[1], accent[2], 0.45))
+                self._hw_group.add(Line(rounded_rectangle=(ox, oy, ow, oh, dp(7)), width=1.0))
+            return
         arch = self._archetype
         ro_text = (self._readout or "").strip()
 
@@ -411,20 +423,30 @@ class TactileTileWidget(BoxLayout):
             self.bg_rect.size = (cap_w, cap_h)
             self.border_line.rounded_rectangle = (cap_x, cap_y, cap_w, cap_h, dp(10))
             self._rim_line.points = [cap_x + dp(8), cap_y + cap_h - dp(1.2), cap_x + cap_w - dp(8), cap_y + cap_h - dp(1.2)]
-            self._led_dot.pos = (cap_x + dp(8), cap_y + cap_h * 0.5 - dp(2.5))
+            self._led_dot.pos = (cap_x + dp(7), cap_y + cap_h * 0.5 - dp(2.5))
             self._led_dot.size = (dp(5), dp(5))
             self.lbl_symbol.opacity = 0.0
             self.lbl_readout.opacity = 0.0
-            self.lbl_monogram.opacity = 1.0
-            self.lbl_monogram.font_size = "10sp"
-            self.lbl_monogram.halign = "center"
-            self.lbl_monogram.size = (dp(34), dp(16))
-            self.lbl_monogram.pos = (cap_x + dp(14), cap_y + (cap_h - dp(16)) * 0.5)
-            self.lbl_title.opacity = 1.0
-            self.lbl_title.font_size = "11sp"
-            self.lbl_title.halign = "left"
-            self.lbl_title.size = (max(dp(16), cap_w - dp(52)), cap_h - dp(4))
-            self.lbl_title.pos = (cap_x + dp(48), cap_y + dp(2))
+            if cap_w < dp(105):
+                # Mobile dock: single crisp label without awkward ellipsis truncation
+                self.lbl_monogram.opacity = 0.0
+                self.lbl_title.opacity = 1.0
+                self.lbl_title.font_size = "11sp"
+                self.lbl_title.halign = "center"
+                self.lbl_title.max_lines = 1
+                self.lbl_title.size = (max(dp(24), cap_w - dp(16)), cap_h - dp(4))
+                self.lbl_title.pos = (cap_x + dp(12), cap_y + dp(2))
+            else:
+                self.lbl_monogram.opacity = 1.0
+                self.lbl_monogram.font_size = "10sp"
+                self.lbl_monogram.halign = "center"
+                self.lbl_monogram.size = (dp(34), dp(16))
+                self.lbl_monogram.pos = (cap_x + dp(14), cap_y + (cap_h - dp(16)) * 0.5)
+                self.lbl_title.opacity = 1.0
+                self.lbl_title.font_size = "11sp"
+                self.lbl_title.halign = "left"
+                self.lbl_title.size = (max(dp(16), cap_w - dp(52)), cap_h - dp(4))
+                self.lbl_title.pos = (cap_x + dp(48), cap_y + dp(2))
             self._hw_group.clear()
             return
 
@@ -447,6 +469,77 @@ class TactileTileWidget(BoxLayout):
             self.lbl_monogram.pos = (x + (w - self.lbl_monogram.width) * 0.5, cap_y + dp(10))
             self.lbl_readout.opacity = 0.0
             self._hw_group.clear()
+            return
+
+        # Clean Apps-First Home Card Layout (no PCB pin stubs, no fake OFF switches)
+        if self.app_card_mode:
+            lift = dp(0.5) if self._is_pressed else dp(2.5)
+            cap_x = x + dp(2)
+            cap_w = max(dp(24), w - dp(4))
+            cap_y = y + lift
+            cap_h = max(dp(24), h - dp(4))
+            rad = min(dp(14), max(dp(8), cap_h * 0.14))
+
+            self._well_rect.pos = (cap_x, y)
+            self._well_rect.size = (cap_w, cap_h)
+            self._well_rect.radius = [rad]
+            self.bg_rect.pos = (cap_x, cap_y)
+            self.bg_rect.size = (cap_w, cap_h)
+            self.bg_rect.radius = [rad]
+            self.border_line.rounded_rectangle = (cap_x, cap_y, cap_w, cap_h, rad)
+            self._rim_line.points = [cap_x + dp(12), cap_y + cap_h - dp(1.4), cap_x + cap_w - dp(12), cap_y + cap_h - dp(1.4)]
+
+            # Top row: accent dot + bold monogram badge
+            self._led_dot.pos = (cap_x + dp(10), cap_y + cap_h - dp(16))
+            self._led_dot.size = (dp(8), dp(8))
+            self._led_halo.pos = (cap_x + dp(8), cap_y + cap_h - dp(18))
+            self._led_halo.size = (dp(12), dp(12))
+
+            self.lbl_symbol.opacity = 0.0
+            self.lbl_monogram.opacity = 1.0
+            sym = self.meta.get("symbol", "")
+            bdg = self.meta.get("badge", "APP")
+            self.lbl_monogram.text = f"{sym} {bdg}" if len(sym) <= 2 else bdg
+            self.lbl_monogram.font_size = "11sp" if cap_w >= dp(100) else "9sp"
+            self.lbl_monogram.halign = "left"
+            self.lbl_monogram.size = (max(dp(24), cap_w - dp(30)), dp(18))
+            self.lbl_monogram.pos = (cap_x + dp(22), cap_y + cap_h - dp(21))
+
+            # Center: crisp 2-line app title
+            self.lbl_title.opacity = 1.0
+            self.lbl_title.font_size = "13sp" if cap_w >= dp(110) else "11sp"
+            self.lbl_title.halign = "center"
+            self.lbl_title.max_lines = 2
+            self.lbl_title.size = (max(dp(28), cap_w - dp(14)), max(dp(28), cap_h * 0.42))
+            self.lbl_title.pos = (cap_x + dp(7), cap_y + cap_h * 0.30)
+
+            # Bottom: live sensor readout pill if numeric sensor tool, otherwise subtle category label
+            ro_clean = (self._readout or "").strip()
+            is_sensor_val = (
+                self.mod_id in ("spirit_level", "level", "compass", "decibel_meter", "decibel", "lux_meter", "pitch_tuner")
+                and bool(ro_clean)
+                and ro_clean.upper() not in ("ON", "OFF", "READY", "IDLE")
+            )
+            self.lbl_readout.opacity = 1.0
+            self._oled_box = None
+            if is_sensor_val:
+                self.lbl_readout.text = ro_clean
+                self.lbl_readout.font_size = "12sp"
+                self.lbl_readout.color = self.meta["accent"]
+                ox, ow, oh, oy = cap_x + dp(10), max(dp(28), cap_w - dp(20)), dp(22), cap_y + dp(8)
+                self.lbl_readout.halign = "center"
+                self.lbl_readout.size = (ow, oh)
+                self.lbl_readout.pos = (ox, oy)
+                self._oled_box = (ox, oy, ow, oh)
+            else:
+                self.lbl_readout.text = self.app_category
+                self.lbl_readout.font_size = "9sp"
+                self.lbl_readout.color = (0.62, 0.70, 0.80, 0.85)
+                self.lbl_readout.halign = "center"
+                self.lbl_readout.size = (max(dp(28), cap_w - dp(16)), dp(16))
+                self.lbl_readout.pos = (cap_x + dp(8), cap_y + dp(8))
+
+            self._rebuild_hw_graphics(cap_x, cap_y, cap_w, cap_h)
             return
 
         # Full-tile Backlit Hardware Pad Layout
@@ -589,6 +682,17 @@ class TactileTileWidget(BoxLayout):
             self._exp_bg_col.rgba = (0.0, 0.0, 0.0, 0.0)
             self._exp_icon_col.rgba = (0.0, 0.0, 0.0, 0.0)
             self.lbl_readout.text = ""
+        elif self._show_tactile_chrome and self.app_card_mode:
+            self.bg_color.rgba = _mix_color(gunmetal, base_bg, 0.55)
+            self.border_color.rgba = accent if self._is_pressed else (border[0], border[1], border[2], 0.72)
+            self.border_line.width = 2.0 if self._is_pressed else 1.3
+            self._rim_col.rgba = (1.0, 1.0, 1.0, 0.14)
+            self._led_col.rgba = accent
+            self._led_halo_col.rgba = (accent[0], accent[1], accent[2], 0.25)
+            self._pin_in_col.rgba = (0.0, 0.0, 0.0, 0.0)
+            self._pin_out_col.rgba = (0.0, 0.0, 0.0, 0.0)
+            self._exp_bg_col.rgba = (0.0, 0.0, 0.0, 0.0)
+            self._exp_icon_col.rgba = (0.0, 0.0, 0.0, 0.0)
         elif self._show_tactile_chrome:
             if self._active:
                 self.bg_color.rgba = _mix_color((0.06, 0.08, 0.11, 1.0), accent, 0.34)
@@ -786,7 +890,7 @@ class TactileTileWidget(BoxLayout):
 
             if self.collide_point(*touch.pos):
                 if self._show_tactile_chrome:
-                    if self._is_in_expand_corner(touch.pos):
+                    if not self.app_card_mode and self._is_in_expand_corner(touch.pos):
                         self._last_tap_ts = 0.0
                         self._on_double_tap()
                         return True

@@ -25,6 +25,7 @@ class HomeLayoutManager:
             "pinned_apps": [
                 "agy_terminal",
                 "earthship_thermal_sim",
+                "solar_energy",
                 "spirit_level",
                 "compass",
                 "metronome",
@@ -63,7 +64,7 @@ class HomeLayoutManager:
             "dock_apps": [
                 {"id": "agent", "type": "system", "name": "Agent", "icon": "AI"},
                 {"id": "forge", "type": "system", "name": "Forge", "icon": "DEV"},
-                {"id": "pcb_lab", "type": "system", "name": "PCB Lab", "icon": "PCB"},
+                {"id": "pcb_lab", "type": "system", "name": "PCB", "icon": "PCB"},
                 {"id": "settings", "type": "system", "name": "Sync", "icon": "CFG"},
             ],
         }
