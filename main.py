@@ -69,6 +69,7 @@ class OpenHubApp(App):
     def build(self):
         self.title = "OpenHub"
         Window.clearcolor = ColorSystem.BG_DARK
+        Window.softinput_mode = "below_target"
 
         # Initialize Core Systems
         self.hardware = HardwareBridge()
@@ -228,9 +229,6 @@ class OpenHubApp(App):
     def on_resume(self):
         """Handle Android app coming back to foreground."""
         self._telemetry_enabled = True
-        if getattr(self, 'sm', None) and self.sm.current == 'pcb_lab':
-            if hasattr(self, 'pcb_lab_screen') and getattr(self.pcb_lab_screen, 'deck_controller', None):
-                self.pcb_lab_screen.deck_controller.start_clock()
         if hasattr(self, 'hardware') and self.hardware:
             self.hardware.start_sensors()
 

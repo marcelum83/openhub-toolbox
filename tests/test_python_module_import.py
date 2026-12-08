@@ -217,3 +217,28 @@ class OpenHubModule(BoxLayout):
             host.clear_pin_handlers()
             ctrl.stop_clock()
 
+
+def test_pcb_lab_does_not_auto_run_clock_at_boot_or_on_enter():
+    from core.forge_agent import ForgeEngine
+    from core.hardware import HardwareBridge
+    from ui.pcb_lab import PCBLabScreen
+
+    with tempfile.TemporaryDirectory() as tmp:
+        class _MiniApp:
+            def __init__(self):
+                self.hardware = HardwareBridge()
+                self.module_mgr = ModuleManager(tmp)
+                self.forge = ForgeEngine()
+
+        app = _MiniApp()
+        pcb = PCBLabScreen(app)
+        assert getattr(pcb.deck_controller, "_clock_ev", None) is None
+        pcb.on_enter()
+        assert getattr(pcb.deck_controller, "_clock_ev", None) is None
+        pcb.toggle_pcb_clock(running=True)
+        assert getattr(pcb.deck_controller, "_clock_ev", None) is not None
+        pcb.on_leave()
+        assert getattr(pcb.deck_controller, "_clock_ev", None) is None
+        assert app.hardware.is_torch_active() is False
+
+

@@ -492,12 +492,25 @@ class LauncherScreen(Screen):
                 self._sub_line.points = [self.pcb_sub_bar.x, self.pcb_sub_bar.y, self.pcb_sub_bar.right, self.pcb_sub_bar.y]
 
             self.pcb_sub_bar.bind(pos=_sync_sub, size=_sync_sub)
+            self.btn_pcb_run = Button(
+                text="▶ RUN",
+                size_hint_x=None,
+                width=dp(58),
+                font_size="10sp",
+                bold=True,
+                background_normal="",
+                background_color=(0.10, 0.42, 0.28, 1.0),
+                color=(0.35, 1.0, 0.65, 1.0),
+                always_release=True,
+            )
+            self.btn_pcb_run.bind(on_release=lambda *_: self.toggle_pcb_clock())
             self.btn_scenes.size_hint_x = 1
-            self.btn_xray.width = dp(60)
-            self.btn_zoom_out.width = dp(28)
-            self.btn_zoom_reset.width = dp(46)
-            self.btn_zoom_in.width = dp(28)
+            self.btn_xray.width = dp(54)
+            self.btn_zoom_out.width = dp(24)
+            self.btn_zoom_reset.width = dp(42)
+            self.btn_zoom_in.width = dp(24)
             for w in (
+                self.btn_pcb_run,
                 self.btn_xray,
                 self.btn_scenes,
                 self.btn_zoom_out,
@@ -947,12 +960,37 @@ class LauncherScreen(Screen):
         Clock.schedule_interval(self._tick_clock, 1.0)
         self._tick_clock(0)
         self.rebuild_dock()
-        if self.pcb_lab_mode:
-            self.deck_controller.start_clock()
         try:
             Window.bind(on_drop_file=self._on_window_drop_file)
         except Exception:
             pass
+
+    def toggle_pcb_clock(self, running=None):
+        """Start or stop the Wireworld PCB simulation clock explicitly."""
+        dc = getattr(self, "deck_controller", None)
+        if not dc:
+            return
+        is_running = getattr(dc, "_clock_ev", None) is not None
+        want_run = (not is_running) if running is None else bool(running)
+        if want_run:
+            dc.start_clock()
+            if hasattr(self, "btn_pcb_run"):
+                self.btn_pcb_run.text = "■ STOP"
+                self.btn_pcb_run.background_color = (0.52, 0.16, 0.16, 1.0)
+                self.btn_pcb_run.color = (1.0, 0.72, 0.72, 1.0)
+            self.show_toast("PCB clock RUNNING")
+        else:
+            dc.stop_clock()
+            if hasattr(self, "btn_pcb_run"):
+                self.btn_pcb_run.text = "▶ RUN"
+                self.btn_pcb_run.background_color = (0.10, 0.42, 0.28, 1.0)
+                self.btn_pcb_run.color = (0.35, 1.0, 0.65, 1.0)
+            if self.app_manager and getattr(self.app_manager, "hardware", None):
+                try:
+                    self.app_manager.hardware.set_torch(False)
+                except Exception:
+                    pass
+            self.show_toast("PCB clock PAUSED (quiet)")
 
     def _update_bg(self, inst, val):
         self.bg_rect.pos = inst.pos

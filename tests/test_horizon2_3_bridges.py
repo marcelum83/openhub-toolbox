@@ -62,6 +62,7 @@ def test_offgrid_digital_twin_sensors_feed_earthship_module():
     perm, _ = mgr.scan()
     desc = next(d for d in perm if d.id == "earthship_thermal_sim")
     host = HostAPI(desc.id, storage_root=REPO_ROOT)
+    host.get_server_host = lambda: ""
     widget = ModuleLoader.load_module_widget(desc, host, safe=False)
     try:
         widget._poll_live_twin(0)

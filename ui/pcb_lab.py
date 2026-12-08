@@ -14,13 +14,13 @@ class PCBLabScreen(LauncherScreen):
         super().__init__(app_manager, pcb_lab_mode=True, **kwargs)
 
     def on_enter(self, *args):
-        """Start the Wireworld CA clock only while PCB Lab is active."""
+        """Start paused/quiet by default so PCB never makes noise or flashes torch unexpectedly."""
         if getattr(self, "deck_controller", None):
-            self.deck_controller.start_clock()
+            self.toggle_pcb_clock(running=False)
 
     def on_leave(self, *args):
-        """Pause the Wireworld CA clock and flush pending saves when returning to Apps."""
+        """Stop the Wireworld CA clock, turn off torch, and flush pending saves when leaving PCB Lab."""
+        self.toggle_pcb_clock(running=False)
         if getattr(self, "deck_controller", None):
-            self.deck_controller.stop_clock()
             if getattr(self.deck_controller, "_save_ev", None) is not None:
                 self.deck_controller.save_now()

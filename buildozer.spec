@@ -27,8 +27,8 @@ requirements = python3, kivy==2.3.1, plyer, pygments, requests, urllib3, certifi
 # (str) Supported orientations
 orientation = portrait
 
-# (bool) Use screen/window fullscreen mode
-fullscreen = 1
+# (bool) Use screen/window fullscreen mode (0 allows Android keyboard adjustResize / below_target to work reliably)
+fullscreen = 0
 
 # (list) Permissions
 android.permissions = INTERNET, WRITE_EXTERNAL_STORAGE, READ_EXTERNAL_STORAGE, RECORD_AUDIO, VIBRATE, ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, CAMERA, FLASHLIGHT, REQUEST_INSTALL_PACKAGES
