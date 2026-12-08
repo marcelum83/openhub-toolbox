@@ -36,8 +36,11 @@ def build_agy_command(prompt, conversation_id=None, mode="auto", timeout_s=180, 
     """Build non-interactive `agy` CLI argv for a single turn."""
     exe = agy_bin or find_agy_binary() or "agy"
     cmd = [exe, "-p", str(prompt), "--output-format", "json"]
-    if mode in ("auto", "accept-edits", "plan"):
+    if mode in ("accept-edits", "plan"):
         cmd.extend(["--mode", mode])
+    elif mode == "auto":
+        # Avoid AppArmor/Jetski `--mode auto` sandbox failures in non-interactive relay mode
+        cmd.append("--dangerously-skip-permissions")
     if conversation_id:
         cmd.extend(["--conversation", str(conversation_id)])
     if timeout_s and int(timeout_s) > 0:

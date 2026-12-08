@@ -12,6 +12,10 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def test_build_agy_command_formats_flags():
+    cmd_auto = build_agy_command("hello", agy_bin="/usr/local/bin/agy")
+    assert "--dangerously-skip-permissions" in cmd_auto
+    assert "--mode" not in cmd_auto
+
     cmd = build_agy_command(
         "list modules",
         conversation_id="conv-123",
