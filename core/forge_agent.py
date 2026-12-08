@@ -13,6 +13,9 @@ from kivy.clock import Clock
 from kivy.event import EventDispatcher
 from kivy.properties import BooleanProperty
 
+from core.config import ConfigManager
+from core.llm import LLMRouter
+
 class ForgeEngine(EventDispatcher):
     is_working = BooleanProperty(False)
     
@@ -20,22 +23,14 @@ class ForgeEngine(EventDispatcher):
         super().__init__(**kwargs)
         self.register_event_type('on_forge_success')
         self.register_event_type('on_forge_error')
+        self.config = ConfigManager()
+        self.llm = LLMRouter(config=self.config)
         self.gemini_api_key = self.load_api_key()
-        self.ollama_url = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
-        self.ollama_model = os.getenv("OLLAMA_MODEL", "gemma4:e4b")
+        self.ollama_url = os.getenv("OLLAMA_URL", f"{self.config.get_ollama_host()}/api/generate")
+        self.ollama_model = os.getenv("OLLAMA_MODEL", self.config.get_ollama_model())
 
     def load_api_key(self):
-        try:
-            settings_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "settings.json")
-            if os.path.exists(settings_file):
-                with open(settings_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    key = data.get("gemini_api_key", "").strip()
-                    if key:
-                        return key
-        except Exception:
-            pass
-        return os.getenv("GEMINI_API_KEY", "")
+        return self.config.get_gemini_api_key()
 
     def on_forge_success(self, action, code, explanation):
         pass
@@ -48,6 +43,33 @@ class ForgeEngine(EventDispatcher):
     def generate(self, prompt):
         """Generate a brand new Kivy tool from a natural language prompt."""
         self._dispatch_async("generate", prompt=prompt)
+
+    def generate_pcb_circuit(self, prompt, chip_library=None):
+        """Synthesize and verify a native Wireworld+ `.circuit.json` chip from a prompt."""
+        if self.is_working:
+            return
+        self.is_working = True
+        libs = list(chip_library or [])
+
+        def _pcb_worker():
+            try:
+                from core.circuit_forge import forge_pcb_circuit
+                eng, meta, expl = forge_pcb_circuit(
+                    prompt,
+                    llm_router=self.llm,
+                    config=self.config,
+                    chip_library=libs,
+                    use_llm=True,
+                )
+                payload = json.dumps({"circuit": eng.to_dict(), "meta": meta}, indent=2)
+                Clock.schedule_once(lambda _dt: self._deliver_success("generate_pcb", payload, expl), 0.05)
+            except Exception as exc:
+                msg = str(exc)
+                Clock.schedule_once(lambda _dt: self._deliver_error("generate_pcb", msg), 0.05)
+
+        t = threading.Thread(target=_pcb_worker, daemon=True)
+        t.daemon = True
+        t.start()
 
     def mutate(self, current_code, instruction, is_json=None):
         """Mutate and extend an existing Kivy code buffer or L-system JSON seed."""
@@ -132,38 +154,17 @@ Provide a short 1-sentence summary of what you created or changed.
                 user_message += f"\n\nExisting Code:\n```python\n{current_code}\n```"
 
         full_prompt = f"{system_prompt}\n\n{user_message}"
-        response_text = ""
-        error_msg = ""
-
-        # 1. Try Gemini API
-        if self.gemini_api_key:
-            try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.gemini_api_key}"
-                payload = json.dumps({
-                    "contents": [{"parts": [{"text": full_prompt}]}]
-                }).encode('utf-8')
-                req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=20) as res:
-                    res_data = json.loads(res.read().decode('utf-8'))
-                    response_text = res_data['candidates'][0]['content']['parts'][0]['text']
-            except Exception as e:
-                error_msg = f"Gemini API error: {e}"
-
-        # 2. Try Ollama
-        if not response_text:
-            try:
-                payload = json.dumps({
-                    "model": self.ollama_model,
-                    "prompt": full_prompt,
-                    "stream": False
-                }).encode('utf-8')
-                req = urllib.request.Request(self.ollama_url, data=payload, headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=15) as res:
-                    res_data = json.loads(res.read().decode('utf-8'))
-                    response_text = res_data.get("response", "")
-            except Exception as e:
-                if not error_msg:
-                    error_msg = f"Ollama error: {e}"
+        provider_pref = self.config.get_agent_provider()
+        pref = "gemini" if (provider_pref == "gemini" and self.gemini_api_key) else "ollama"
+        response_text, error_msg = self.llm.generate(
+            user_message,
+            provider=pref,
+            system_prompt=system_prompt,
+            ollama_model=self.ollama_model,
+            ollama_url=self.ollama_url,
+            gemini_api_key=self.gemini_api_key,
+            fallback=True,
+        )
 
         # 3. Fallback Synthesizer
         if not response_text:
@@ -184,8 +185,33 @@ Provide a short 1-sentence summary of what you created or changed.
         code = self._extract_code(response_text)
         explanation = self._extract_explanation(response_text)
 
-        if not self._is_valid_python(code):
-            Clock.schedule_once(lambda dt: self._deliver_error(action, "Generated code has syntax errors."), 0.1)
+        from core.runner import verify_module_code
+        is_valid, verify_msg = verify_module_code(code, dry_run=False)
+        if not is_valid:
+            # One automatic repair attempt using LLMRouter before returning error
+            repair_prompt = (
+                f"Fix this Kivy OpenHubModule Python code so it passes verification.\n"
+                f"Error: {verify_msg}\n\nCode:\n```python\n{code}\n```"
+            )
+            repaired_resp, _ = self.llm.generate(
+                repair_prompt,
+                provider="gemini" if (self.config.get_agent_provider() == "gemini" and self.gemini_api_key) else "ollama",
+                ollama_model=self.ollama_model,
+                ollama_url=self.ollama_url,
+                gemini_api_key=self.gemini_api_key,
+                fallback=True,
+            )
+            if repaired_resp:
+                repaired_code = self._extract_code(repaired_resp)
+                ok2, msg2 = verify_module_code(repaired_code, dry_run=False)
+                if ok2:
+                    code = repaired_code
+                    is_valid, verify_msg = ok2, msg2
+                else:
+                    verify_msg = msg2
+
+        if not is_valid:
+            Clock.schedule_once(lambda dt: self._deliver_error(action, f"Generated code failed verification: {verify_msg}"), 0.1)
         else:
             Clock.schedule_once(lambda dt: self._deliver_success(action, code, explanation), 0.1)
 

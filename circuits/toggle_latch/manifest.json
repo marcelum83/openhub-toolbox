@@ -1,0 +1,18 @@
+{
+  "id": "toggle_latch",
+  "name": "Toggle Latch",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Basics",
+  "archetype": "switch",
+  "badge": "LAT",
+  "color": [
+    0.15,
+    0.82,
+    0.48,
+    1.0
+  ],
+  "description": "1-bit toggle latch flipping ON/OFF on incoming pulses.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

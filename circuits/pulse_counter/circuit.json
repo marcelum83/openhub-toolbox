@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 15,
+  "rows": 11,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      9,
+      1,
+      1
+    ],
+    [
+      10,
+      1,
+      1
+    ],
+    [
+      9,
+      2,
+      1
+    ],
+    [
+      9,
+      3,
+      1
+    ],
+    [
+      9,
+      4,
+      1
+    ],
+    [
+      3,
+      5,
+      1
+    ],
+    [
+      4,
+      5,
+      1
+    ],
+    [
+      5,
+      5,
+      1
+    ],
+    [
+      8,
+      5,
+      1
+    ],
+    [
+      9,
+      5,
+      1
+    ],
+    [
+      10,
+      5,
+      1
+    ],
+    [
+      11,
+      5,
+      1
+    ],
+    [
+      3,
+      7,
+      1
+    ],
+    [
+      4,
+      7,
+      1
+    ],
+    [
+      7,
+      7,
+      1
+    ],
+    [
+      5,
+      8,
+      1
+    ],
+    [
+      6,
+      8,
+      1
+    ],
+    [
+      7,
+      8,
+      1
+    ],
+    [
+      3,
+      9,
+      1
+    ],
+    [
+      4,
+      9,
+      1
+    ],
+    [
+      5,
+      9,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "pin_in",
+      "kind": "pin_in",
+      "label": "Count IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "IN"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_rst",
+      "kind": "pin_in",
+      "label": "Reset IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 9,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "RST"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "btn_rst",
+      "kind": "button",
+      "label": "Reset",
+      "badge": "BTN",
+      "col": 1,
+      "row": 7,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.02,
+        0.71,
+        0.83,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": false,
+        "value": "TAP"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "cnt_main",
+      "kind": "counter",
+      "label": "Pulse Count",
+      "badge": "CNT",
+      "col": 6,
+      "row": 5,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.22,
+        0.72,
+        0.98,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "RST",
+          "side": "N",
+          "offset": 1,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "step": 1,
+        "mod": 0
+      },
+      "state": {
+        "active": false,
+        "value": "0",
+        "count": 0
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_out",
+      "kind": "pin_out",
+      "label": "Count OUT",
+      "badge": "OUT",
+      "col": 12,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        1.0,
+        0.78,
+        0.22,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "pin_name": "OUT"
+      },
+      "state": {
+        "active": false,
+        "value": "OUT"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "dsp_cnt",
+      "kind": "display",
+      "label": "Count",
+      "badge": "DSP",
+      "col": 11,
+      "row": 1,
+      "w": 2,
+      "h": 2,
+      "color": [
+        1.0,
+        0.76,
+        0.16,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "prefix": ""
+      },
+      "state": {
+        "active": false,
+        "value": "0"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Pulse Counter",
+  "badge": "CNT",
+  "color": [
+    0.2,
+    0.76,
+    1.0,
+    1.0
+  ]
+}

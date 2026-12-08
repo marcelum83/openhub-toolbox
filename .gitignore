@@ -14,3 +14,5 @@ bin/
 .env
 settings.json
 build_meta.json
+input/
+modules_data/

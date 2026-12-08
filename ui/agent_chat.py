@@ -152,6 +152,7 @@ class AgentChatScreen(Screen):
         self.agent = app_manager.agent_engine
         self.agent.bind(on_agent_message=self.on_message_received)
         self.agent.bind(on_agent_error=self.on_error_received)
+        self.agent.bind(on_agent_progress=self.on_progress_received)
         self.agent.bind(is_busy=self.on_busy_changed)
 
         root = BoxLayout(orientation='vertical', spacing=0)
@@ -399,6 +400,7 @@ class AgentChatScreen(Screen):
 
         self.add_widget(root)
         Clock.schedule_once(lambda dt: self.init_provider_ui(), 0.1)
+        Clock.schedule_once(lambda dt: self.add_welcome_bubble(), 0.2)
 
     def init_provider_ui(self):
         prov = self.agent.current_provider
@@ -419,6 +421,7 @@ class AgentChatScreen(Screen):
             self.btn_provider.text = "🖥️ OLLAMA (LOCAL)"
             self.btn_provider.background_color = (0.54, 0.36, 0.96, 0.9)
             self.update_layer_bar_visibility(False)
+            self.lbl_status.text = f"Ready • Local Ollama ({self.agent.current_model})"
 
     def on_switch_layer(self, layer_code):
         import threading
@@ -475,9 +478,6 @@ class AgentChatScreen(Screen):
         self.btn_voice.background_color = (0.18, 0.20, 0.30, 1.0)
         self.lbl_status.text = f"🎙️ {err_msg}"
 
-        # Add initial welcome bubble
-        Clock.schedule_once(lambda dt: self.add_welcome_bubble(), 0.2)
-
     def _update_bg(self, inst, val):
         self.bg_rect.pos = inst.pos
         self.bg_rect.size = inst.size
@@ -518,7 +518,7 @@ class AgentChatScreen(Screen):
             self.agent.save_config(provider="ollama")
             self.btn_provider.text = "🖥️ OLLAMA (LOCAL)"
             self.btn_provider.background_color = (0.54, 0.36, 0.96, 0.9)
-            self.lbl_status.text = "Ready • Powered by Workstation Ollama (qwen2.5-coder)"
+            self.lbl_status.text = f"Ready • Local Ollama ({self.agent.current_model})"
             self.update_layer_bar_visibility(False)
 
     def clear_chat(self, *args):
@@ -574,11 +574,22 @@ class AgentChatScreen(Screen):
         if getattr(self, "hands_free_enabled", False) and not self.agent.is_busy:
             self.on_voice_pressed()
 
+    def on_progress_received(self, inst, status_text):
+        self.lbl_status.text = status_text
+        self.lbl_status.color = (0.14, 0.94, 0.86, 1.0)
+
     def on_busy_changed(self, inst, busy):
         self.btn_send.disabled = busy
         if busy:
-            provider_name = "Local Workstation Ollama (RTX 3060)" if self.agent.current_provider == "ollama" else "Gemini Cloud"
-            self.lbl_status.text = f"⏳ Agent is thinking on {provider_name}..."
+            prov = self.agent.current_provider
+            if prov == "ollama":
+                self.lbl_status.text = f"Loading / thinking on Ollama ({self.agent.current_model})..."
+            elif prov == "simple_agent":
+                self.lbl_status.text = "Thinking via SimpleAgent..."
+            elif prov == "firebase":
+                self.lbl_status.text = "Relaying via Firebase..."
+            else:
+                self.lbl_status.text = "Thinking on Gemini Cloud..."
             self.lbl_status.color = (0.02, 0.71, 0.83, 1.0)
         else:
             self.lbl_status.text = "Ready"

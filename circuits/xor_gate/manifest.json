@@ -1,0 +1,18 @@
+{
+  "id": "xor_gate",
+  "name": "Copper XOR",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Logic",
+  "archetype": "pad",
+  "badge": "XOR",
+  "color": [
+    0.64,
+    0.42,
+    0.98,
+    1.0
+  ],
+  "description": "Pure 4-state Wireworld XOR gate (IN_A ^ IN_B -> OUT).",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

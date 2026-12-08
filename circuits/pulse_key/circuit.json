@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 13,
+  "rows": 9,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      6,
+      2,
+      1
+    ],
+    [
+      7,
+      2,
+      1
+    ],
+    [
+      8,
+      2,
+      1
+    ],
+    [
+      6,
+      3,
+      1
+    ],
+    [
+      6,
+      4,
+      1
+    ],
+    [
+      4,
+      5,
+      1
+    ],
+    [
+      5,
+      5,
+      1
+    ],
+    [
+      6,
+      5,
+      1
+    ],
+    [
+      7,
+      5,
+      1
+    ],
+    [
+      8,
+      5,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "btn_key",
+      "kind": "button",
+      "label": "Pulse Key",
+      "badge": "BTN",
+      "col": 2,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.02,
+        0.71,
+        0.83,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": false,
+        "value": "TAP"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_out",
+      "kind": "pin_out",
+      "label": "Key OUT",
+      "badge": "OUT",
+      "col": 9,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        1.0,
+        0.78,
+        0.22,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "pin_name": "OUT"
+      },
+      "state": {
+        "active": false,
+        "value": "OUT"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "tx_led",
+      "kind": "act_led",
+      "label": "TX LED",
+      "badge": "LED",
+      "col": 9,
+      "row": 2,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.1,
+        0.94,
+        0.72,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": false,
+        "value": "IDLE"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Pulse Key",
+  "badge": "KEY",
+  "color": [
+    0.16,
+    0.78,
+    1.0,
+    1.0
+  ]
+}

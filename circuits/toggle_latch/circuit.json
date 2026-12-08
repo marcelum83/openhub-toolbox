@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 13,
+  "rows": 9,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      8,
+      2,
+      1
+    ],
+    [
+      9,
+      2,
+      1
+    ],
+    [
+      8,
+      3,
+      1
+    ],
+    [
+      8,
+      4,
+      1
+    ],
+    [
+      3,
+      5,
+      1
+    ],
+    [
+      4,
+      5,
+      1
+    ],
+    [
+      7,
+      5,
+      1
+    ],
+    [
+      8,
+      5,
+      1
+    ],
+    [
+      9,
+      5,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "pin_in",
+      "kind": "pin_in",
+      "label": "Toggle IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "IN"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "lat_bit",
+      "kind": "latch",
+      "label": "1-Bit Latch",
+      "badge": "LAT",
+      "col": 5,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.54,
+        0.36,
+        0.96,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": false,
+        "value": "OFF"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_out",
+      "kind": "pin_out",
+      "label": "State OUT",
+      "badge": "OUT",
+      "col": 10,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        1.0,
+        0.78,
+        0.22,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "pin_name": "OUT"
+      },
+      "state": {
+        "active": false,
+        "value": "OUT"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "q_led",
+      "kind": "act_led",
+      "label": "Q LED",
+      "badge": "LED",
+      "col": 10,
+      "row": 2,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.1,
+        0.94,
+        0.72,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": false,
+        "value": "IDLE"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Toggle Latch",
+  "badge": "LAT",
+  "color": [
+    0.15,
+    0.82,
+    0.48,
+    1.0
+  ]
+}

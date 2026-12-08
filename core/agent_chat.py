@@ -13,7 +13,8 @@ from kivy.event import EventDispatcher
 from kivy.properties import BooleanProperty, StringProperty, ListProperty
 from kivy.clock import Clock
 
-DEFAULT_OLLAMA_MODEL = "qwen2.5-coder:7b"
+from core.config import ConfigManager, DEFAULT_OLLAMA_MODEL
+from core.llm import LLMRouter
 
 AGENT_SYSTEM_PROMPT = """You are the OpenHub Agent, a brilliant embedded AI companion and physical tool architect for the Nexus mobile ecosystem.
 You assist the user in two modes:
@@ -27,6 +28,7 @@ You assist the user in two modes:
    - Store positions/velocities on `self` (`self.vx`, `self.vy`, `self.ball_x`, `self.ball_y`), NEVER as local variables inside `update()`.
    - In your custom `Widget`, clear and redraw `self.canvas` in a `redraw()` method called on every frame tick (`Clock.schedule_interval(self.update, 1/60)`).
    - In `on_resume(self)` start your Clock interval, and in `on_pause(self)` cancel it.
+4. KEYBOARD & TOUCH: Always include on-screen `Button` controls for mobile touch. If supporting desktop keyboard input, use `Window.bind(on_key_down=...)` (unbind in `on_pause()`) and NEVER reference `self._keyboard.keyspressed`.
 4. TIMERS & TIMING TESTS:
    - Use `time.perf_counter()` to measure exact timestamps `(time.perf_counter() - start) * 1000`.
    - NEVER create recursive `Clock.schedule_once` loops that re-schedule themselves indefinitely without cancellation.
@@ -120,11 +122,14 @@ class AgentChatEngine(EventDispatcher):
         super().__init__(**kwargs)
         self.register_event_type('on_agent_message')
         self.register_event_type('on_agent_error')
+        self.register_event_type('on_agent_progress')
         self.host_bridge = host_bridge
+        self.config = ConfigManager()
+        self.llm = LLMRouter(config=self.config)
         self.messages = [] # [{"role": "user"|"assistant", "content": str, "tool_code": str|None}]
-        self.server_host = "10.112.214.29"
+        self.server_host = self.config.get_server_host().split(":")[0]
         self.ollama_port = "11434"
-        self.gemini_api_key = ""
+        self.gemini_api_key = self.config.get_gemini_api_key()
         self.active_conversation_id = None
         self.load_config()
 
@@ -134,37 +139,27 @@ class AgentChatEngine(EventDispatcher):
     def on_agent_error(self, error_message):
         pass
 
+    def on_agent_progress(self, status_text):
+        pass
+
     def load_config(self):
-        try:
-            settings_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "settings.json")
-            if os.path.exists(settings_file):
-                with open(settings_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    host_full = data.get("server_host", "10.112.214.29:8080")
-                    self.server_host = host_full.split(":")[0]
-                    self.gemini_api_key = data.get("gemini_api_key", "").strip()
-                    self.current_provider = data.get("llm_provider", "ollama")
-                    self.current_model = data.get("ollama_model", DEFAULT_OLLAMA_MODEL)
-        except Exception as e:
-            print(f"[AgentChatEngine] Config load error: {e}")
+        data = self.config.load()
+        host_full = self.config.get_server_host()
+        self.server_host = host_full.split(":")[0]
+        self.gemini_api_key = self.config.get_gemini_api_key()
+        self.current_provider = data.get("llm_provider", data.get("agent_provider", "ollama"))
+        self.current_model = data.get("ollama_model", DEFAULT_OLLAMA_MODEL)
 
     def save_config(self, provider=None, model=None):
         if provider:
             self.current_provider = provider
         if model:
             self.current_model = model
-        try:
-            settings_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "settings.json")
-            data = {}
-            if os.path.exists(settings_file):
-                with open(settings_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-            data["llm_provider"] = self.current_provider
-            data["ollama_model"] = self.current_model
-            with open(settings_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
-        except Exception:
-            pass
+        self.config.save({
+            "llm_provider": self.current_provider,
+            "agent_provider": self.current_provider,
+            "ollama_model": self.current_model,
+        })
 
     def send_user_message(self, user_text, image_base64=None):
         clean_text = user_text.strip() if user_text else ""
@@ -191,16 +186,24 @@ class AgentChatEngine(EventDispatcher):
         t.start()
 
     def _get_sensor_snapshot(self):
-        if not self.host_bridge:
-            return ""
+        parts = []
+        if self.host_bridge:
+            try:
+                h, _ = self.host_bridge.get_compass_heading()
+                p, r, _ = self.host_bridge.get_orientation_angles()
+                lux, _ = self.host_bridge.get_lux()
+                db = self.host_bridge.get_audio_level_db()
+                parts.append(f"Compass={h:.1f}°, Pitch={p:.1f}°, Roll={r:.1f}°, Lux={lux:.0f} lx, Mic={db:.0f} dB")
+            except Exception:
+                pass
         try:
-            h, _ = self.host_bridge.get_compass_heading()
-            p, r, _ = self.host_bridge.get_orientation_angles()
-            lux, _ = self.host_bridge.get_lux()
-            db = self.host_bridge.get_audio_level_db()
-            return f"Compass Heading={h:.1f}°, Pitch={p:.1f}°, Roll={r:.1f}°, Ambient Lux={lux:.0f} lx, Mic={db:.0f} dB"
+            from core.security import HostAPI
+            obs = HostAPI.get_world_observation()
+            if obs:
+                parts.append(f"ActiveWorld={json.dumps(obs)[:240]}")
         except Exception:
-            return ""
+            pass
+        return " | ".join(parts)
 
     def _query_worker(self, user_prompt, image_base64=None):
         sensor_info = self._get_sensor_snapshot()
@@ -212,112 +215,55 @@ class AgentChatEngine(EventDispatcher):
         if self.current_provider == "simple_agent":
             response_text, error_text = self._query_simple_agent(user_prompt, sensor_info, image_base64)
             if error_text:
-                print(f"[AgentChatEngine] SimpleAgent error ({error_text}), falling back to Ollama...")
-                response_text, error_text = self._query_ollama(user_prompt, sys_context, image_base64)
+                primary_err = error_text
+                print(f"[AgentChatEngine] SimpleAgent error ({primary_err}), falling back to Ollama...")
+                response_text, err2 = self._query_ollama(user_prompt, sys_context, image_base64)
+                error_text = f"{primary_err} | Ollama fallback: {err2}" if err2 else ""
         elif self.current_provider == "firebase":
             response_text, error_text = self._query_firebase_telepathy(user_prompt, sensor_info)
             if error_text:
-                print(f"[AgentChatEngine] Firebase Telepathy error ({error_text}), falling back to Gemini...")
-                response_text, error_text = self._query_gemini(user_prompt, sys_context)
+                primary_err = error_text
+                print(f"[AgentChatEngine] Firebase Telepathy error ({primary_err}), falling back to Gemini...")
+                response_text, err2 = self._query_gemini(user_prompt, sys_context)
+                error_text = f"{primary_err} | Gemini fallback: {err2}" if err2 else ""
         elif self.current_provider == "ollama":
             response_text, error_text = self._query_ollama(user_prompt, sys_context, image_base64)
-            # If Ollama fails, auto-fallback to Gemini if key exists
+            # If Ollama fails, auto-fallback to Gemini if key exists while preserving primary cause
             if error_text and self.gemini_api_key:
-                print(f"[AgentChatEngine] Ollama failed ({error_text}), falling back to Gemini Cloud...")
-                response_text, error_text = self._query_gemini(user_prompt, sys_context)
+                primary_err = error_text
+                print(f"[AgentChatEngine] Ollama failed ({primary_err}), falling back to Gemini Cloud...")
+                response_text, err2 = self._query_gemini(user_prompt, sys_context)
+                error_text = f"{primary_err} | Gemini fallback: {err2}" if err2 else ""
         else:
             response_text, error_text = self._query_gemini(user_prompt, sys_context)
             if error_text:
-                print(f"[AgentChatEngine] Gemini failed ({error_text}), falling back to local Ollama...")
-                response_text, error_text = self._query_ollama(user_prompt, sys_context, image_base64)
+                primary_err = error_text
+                print(f"[AgentChatEngine] Gemini failed ({primary_err}), falling back to local Ollama...")
+                response_text, err2 = self._query_ollama(user_prompt, sys_context, image_base64)
+                error_text = f"{primary_err} | Ollama fallback: {err2}" if err2 else ""
 
         Clock.schedule_once(lambda dt: self._on_worker_finished(response_text, error_text), 0)
 
     def _query_firebase_telepathy(self, user_prompt, sensor_info):
-        url = "https://firestore.googleapis.com/v1/projects/nexus-ops-2026/databases/(default)/documents/agent_commands"
-        payload = {
-            "fields": {
-                "target_app": {"stringValue": "simple_agent"},
-                "action": {"stringValue": "prompt"},
-                "status": {"stringValue": "PENDING"},
-                "timestamp": {"integerValue": str(int(time.time() * 1000))},
-                "payload": {
-                    "mapValue": {
-                        "fields": {
-                            "text": {"stringValue": user_prompt},
-                            "sensor_context": {"stringValue": sensor_info}
-                        }
-                    }
-                }
-            }
-        }
-        try:
-            req_data = json.dumps(payload).encode('utf-8')
-            req = urllib.request.Request(url, data=req_data, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                data = json.loads(resp.read().decode('utf-8'))
-                doc_path = data.get("name", "")
-                doc_name = doc_path.split("/")[-1]
-
-            # Poll for remote workstation response (up to 15 seconds)
-            poll_url = f"https://firestore.googleapis.com/v1/{doc_path}"
-            for _ in range(10):
-                time.sleep(1.5)
-                try:
-                    p_req = urllib.request.Request(poll_url)
-                    with urllib.request.urlopen(p_req, timeout=4) as p_resp:
-                        p_data = json.loads(p_resp.read().decode('utf-8'))
-                        fields = p_data.get("fields", {})
-                        st = fields.get("status", {}).get("stringValue", "")
-                        if st == "COMPLETED":
-                            reply = fields.get("response", {}).get("stringValue", "")
-                            if reply:
-                                return reply, ""
-                        elif st == "ERROR":
-                            err = fields.get("error", {}).get("stringValue", "Remote agent execution failed.")
-                            return "", err
-                except Exception:
-                    pass
-
-            return f"📡 **Command Dispatched via Cloud Telepathy!**\nDoc: `{doc_name}`\nSimpleAgent on your workstation received this prompt. If SimpleAgent is running, it will complete shortly.", ""
-        except Exception as e:
-            return "", f"Firebase Telepathy error: {e}"
+        return self.llm.call_firebase_telepathy(user_prompt, sensor_info=sensor_info)
 
     def _query_simple_agent(self, user_prompt, sensor_info, image_base64=None):
-        url = f"http://{self.server_host}:8080/api/simple_agent/chat"
-        # Format full conversation history (up to last 10 messages)
-        history = []
-        for m in self.messages[-10:]:
-            history.append({"role": m["role"], "content": m["content"]})
-
-        payload_dict = {
-            "prompt": user_prompt,
-            "history": history,
-            "conversation_id": self.active_conversation_id,
-            "sensor_context": sensor_info,
-            "model": self.current_model
-        }
-        if image_base64:
-            payload_dict["image_base64"] = image_base64
-
-        payload = json.dumps(payload_dict).encode('utf-8')
-        try:
-            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=45) as resp:
-                data = json.loads(resp.read().decode('utf-8'))
-                if "conversation_id" in data and data["conversation_id"]:
-                    self.active_conversation_id = data["conversation_id"]
-                if "active_layer" in data and data["active_layer"]:
-                    self.active_layer = data["active_layer"]
-
-                resp_text = data.get("response", "")
-                tools_run = data.get("tools_executed", [])
-                if tools_run and not resp_text.startswith("🔧"):
-                    summary = ", ".join([t.get("name", "tool") for t in tools_run])
-                    resp_text = f"🔧 *[Tools executed: {summary}]*\n\n{resp_text}"
-                return resp_text, ""
-        except Exception as e:
-            return "", f"SimpleAgent API error: {e}"
+        history = [{"role": m["role"], "content": m["content"]} for m in self.messages[-10:]]
+        resp_text, err, meta = self.llm.call_simple_agent(
+            user_prompt=user_prompt,
+            history=history,
+            sensor_info=sensor_info,
+            conversation_id=self.active_conversation_id,
+            model=self.current_model,
+            image_base64=image_base64,
+            server_host=self.server_host,
+            timeout=90,
+        )
+        if meta.get("conversation_id"):
+            self.active_conversation_id = meta["conversation_id"]
+        if meta.get("active_layer"):
+            self.active_layer = meta["active_layer"]
+        return resp_text, err
 
     def get_active_layer(self):
         url = f"http://{self.server_host}:8080/api/simple_agent/layer"
@@ -346,66 +292,41 @@ class AgentChatEngine(EventDispatcher):
             return layer_str
 
     def _query_ollama(self, user_prompt, sys_prompt, image_base64=None):
+        last_emit = [0.0]
+
+        def _on_chunk(_piece, total_len):
+            now = time.monotonic()
+            if (now - last_emit[0]) >= 0.25:
+                last_emit[0] = now
+                msg = f"Streaming from {self.current_model} ({total_len} chars)..."
+                Clock.schedule_once(lambda _dt, m=msg: self.dispatch('on_agent_progress', m), 0)
+
         if image_base64:
-            # Use local moondream vision model
-            url = f"http://{self.server_host}:{self.ollama_port}/api/generate"
-            payload = json.dumps({
-                "model": "moondream:latest",
-                "prompt": f"{sys_prompt}\n\nUser Question: {user_prompt or 'Describe what you see in this photo.'}",
-                "images": [image_base64],
-                "stream": False
-            }).encode('utf-8')
-            try:
-                req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=35) as resp:
-                    data = json.loads(resp.read().decode('utf-8'))
-                    return data.get("response", ""), ""
-            except Exception as e:
-                return "", f"Local Vision Ollama error: {e}"
-
-        url = f"http://{self.server_host}:{self.ollama_port}/api/chat"
-        history = [{"role": "system", "content": sys_prompt}]
-        for m in self.messages[-6:]:
-            history.append({"role": m["role"], "content": m["content"]})
-        
-        payload = json.dumps({
-            "model": self.current_model,
-            "messages": history,
-            "stream": False,
-            "options": {
-                "temperature": 0.3,
-                "top_p": 0.9
-            }
-        }).encode('utf-8')
-
-        try:
-            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=35) as resp:
-                data = json.loads(resp.read().decode('utf-8'))
-                return data.get("message", {}).get("content", ""), ""
-        except Exception as e:
-            return "", f"Local Ollama error ({self.server_host}:{self.ollama_port}): {e}"
+            vision_prompt = f"{sys_prompt}\n\nUser Question: {user_prompt or 'Describe what you see in this photo.'}"
+            return self.llm.call_ollama_generate(
+                vision_prompt,
+                model="moondream:latest",
+                server_host=self.server_host,
+                timeout=120,
+                images=[image_base64],
+                on_chunk=_on_chunk,
+            )
+        return self.llm.call_ollama_chat(
+            self.messages[-6:],
+            system_prompt=sys_prompt,
+            model=self.current_model,
+            server_host=self.server_host,
+            timeout=120,
+            on_chunk=_on_chunk,
+        )
 
     def _query_gemini(self, user_prompt, sys_prompt):
-        if not self.gemini_api_key:
-            return "", "No Gemini API Key found in settings."
-        
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.gemini_api_key}"
-        contents = []
-        contents.append({"role": "user", "parts": [{"text": sys_prompt}]})
-        contents.append({"role": "model", "parts": [{"text": "Understood. I am the OpenHub Assistant ready to chat and generate mobile tools."}]})
-        for m in self.messages[-6:]:
-            role = "user" if m["role"] == "user" else "model"
-            contents.append({"role": role, "parts": [{"text": m["content"]}]})
-
-        payload = json.dumps({"contents": contents}).encode('utf-8')
-        try:
-            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                data = json.loads(resp.read().decode('utf-8'))
-                return data['candidates'][0]['content']['parts'][0]['text'], ""
-        except Exception as e:
-            return "", f"Gemini API error: {e}"
+        return self.llm.call_gemini(
+            self.messages[-6:],
+            api_key=self.gemini_api_key,
+            system_prompt=sys_prompt,
+            timeout=45,
+        )
 
     def _on_worker_finished(self, response_text, error_text):
         self.is_busy = False
@@ -425,6 +346,14 @@ class AgentChatEngine(EventDispatcher):
                 tool_code = CodeSanitizer.sanitize(raw_code)
             except Exception:
                 tool_code = raw_code
+
+            try:
+                from core.runner import verify_module_code
+                ok, err_reason = verify_module_code(tool_code, dry_run=False)
+                if not ok:
+                    response_text = f"⚠️ *[Pre-flight check flagged an issue: {err_reason}]*\n\n{response_text}"
+            except Exception:
+                pass
 
             # Try to infer a nice title
             for line in response_text.splitlines()[:5]:

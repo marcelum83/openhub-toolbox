@@ -3,12 +3,128 @@ OpenHub Module Manager
 The single source of truth for creating, forking, mutating, promoting, and deleting modules.
 Usable by both the UI layer and autonomous AI agents.
 """
+import ast
 import os
 import re
 import json
 import shutil
 from core.scanner import ModuleDescriptor, ModuleScanner
 from core.security import TrustLevel
+
+
+def infer_python_module_meta(code, fallback_name=None):
+    """
+    Extract a human-friendly (name, description, badge) from Python module source
+    using its module/class docstring, falling back to `fallback_name`.
+    """
+    raw_name = None
+    raw_desc = None
+    try:
+        tree = ast.parse(code or "")
+        mod_doc = ast.get_docstring(tree)
+        if mod_doc:
+            lines = [ln.strip() for ln in mod_doc.splitlines() if ln.strip()]
+            if lines:
+                raw_name = re.sub(r"\s*\(OpenHubModule\)\s*$", "", lines[0], flags=re.IGNORECASE).strip(" -:\t")
+            if len(lines) > 1:
+                raw_desc = " ".join(lines[1:]).strip()
+        if not raw_name:
+            for node in tree.body:
+                if isinstance(node, ast.ClassDef) and node.name == "OpenHubModule":
+                    cls_doc = ast.get_docstring(node)
+                    if cls_doc:
+                        raw_name = cls_doc.splitlines()[0].strip().rstrip(".")
+                    break
+    except SyntaxError:
+        pass
+
+    if not raw_name:
+        if fallback_name:
+            base = os.path.splitext(os.path.basename(str(fallback_name)))[0]
+            raw_name = base.replace("_", " ").replace("-", " ").strip().title()
+        else:
+            raw_name = "Python Module"
+
+    # Keep name readable and concise
+    clean_name = re.sub(r"\s+", " ", raw_name).strip() or "Python Module"
+    if len(clean_name) > 48:
+        clean_name = clean_name[:48].rstrip()
+
+    desc = raw_desc or f"Custom Python OpenHub module: {clean_name}"
+    words = [w for w in re.findall(r"[A-Za-z0-9]+", clean_name) if w]
+    if len(words) >= 2:
+        badge = "".join(w[0] for w in words[:4]).upper()
+    elif words:
+        badge = words[0][:4].upper()
+    else:
+        badge = "PY"
+    return clean_name, desc, badge
+
+
+def strip_markdown_code_fences(text):
+    """Extract Python source if pasted from an LLM response wrapped in ```python ... ```."""
+    if not text or not isinstance(text, str):
+        return ""
+    m = re.search(r"```(?:python|py)?\s*\n(.*?)```", text, flags=re.DOTALL | re.IGNORECASE)
+    if m:
+        return m.group(1).strip()
+    return text.strip()
+
+
+def extract_python_pcb_pins(path):
+    """
+    Statically inspect a `.py` module for an opt-in `PCB_PINS` declaration
+    (either module-level or on `class OpenHubModule`).
+    Returns `{"inputs": [...], "outputs": [...]}` or `None` if not declared.
+    """
+    if not path or not str(path).lower().endswith(".py") or not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            src = f.read()
+        tree = ast.parse(src)
+    except Exception:
+        return None
+
+    def _eval_assign(stmts):
+        for node in stmts:
+            if isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if isinstance(tgt, ast.Name) and tgt.id == "PCB_PINS":
+                        try:
+                            val = ast.literal_eval(node.value)
+                            if isinstance(val, dict):
+                                ins = [str(x) for x in val.get("inputs", []) if str(x).strip()]
+                                outs = [str(x) for x in val.get("outputs", []) if str(x).strip()]
+                                if ins or outs:
+                                    return {"inputs": ins, "outputs": outs}
+                        except Exception:
+                            return None
+        return None
+
+    # Prefer OpenHubModule.PCB_PINS, then module-level PCB_PINS
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name == "OpenHubModule":
+            found = _eval_assign(node.body)
+            if found:
+                return found
+    return _eval_assign(tree.body)
+
+
+def is_pcb_circuit_file(path):
+    """Return True if `path` points to a native Wireworld+ `.json` PCB chip definition."""
+    if not path or not str(path).lower().endswith(".json") or not os.path.exists(path):
+        return False
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return isinstance(data, dict) and (
+            data.get("format") == "wireworld_pcb"
+            or ("cols" in data and "rows" in data and "tiles" in data)
+        )
+    except Exception:
+        return False
+
 
 class ModuleManager:
     def __init__(self, root_dir=None):
@@ -17,11 +133,14 @@ class ModuleManager:
         self.root_dir = os.path.abspath(root_dir)
         self.modules_dir = os.path.join(self.root_dir, "modules")
         self.scratch_dir = os.path.join(self.modules_dir, "scratch")
-        
+        self.circuits_dir = os.path.join(self.root_dir, "circuits")
+
         os.makedirs(self.modules_dir, exist_ok=True)
         os.makedirs(self.scratch_dir, exist_ok=True)
+        os.makedirs(self.circuits_dir, exist_ok=True)
         self.ensure_source_files()
         self.scanner = ModuleScanner(self.modules_dir)
+        self.circuit_scanner = ModuleScanner(self.circuits_dir)
 
     def ensure_source_files(self):
         """Ensures that all permanent modules have their .py source files restored from .txt if stripped by Android packager."""
@@ -39,9 +158,21 @@ class ModuleManager:
                         print(f"[ModuleManager] Failed to restore {main_py}: {e}")
 
     def scan(self):
-        """Returns (permanent_modules, scratch_modules)."""
+        """Returns (permanent_modules, scratch_modules) from `modules/`."""
         self.ensure_source_files()
         return self.scanner.scan_all()
+
+    def scan_circuits(self):
+        """Returns Wireworld+ PCB chip descriptors from `circuits/` (plus any legacy PCB chips in `modules/`)."""
+        chips, _ = self.circuit_scanner.scan_all()
+        seen = {d.id for d in chips}
+        # Include any legacy/test PCB chips stored under modules/
+        perm_mods, _ = self.scanner.scan_all()
+        for desc in perm_mods:
+            if desc.id not in seen and is_pcb_circuit_file(desc.entrypoint):
+                chips.append(desc)
+                seen.add(desc.id)
+        return chips
 
     def create_scratch(self, code, prompt="custom_tool", extension=".py"):
         """
@@ -108,10 +239,17 @@ class ModuleManager:
 
         code = self.read_code(descriptor)
         is_json = descriptor.entrypoint.lower().endswith(".json")
-        entry_name = "seed.json" if is_json else "main.py"
+        is_pcb = is_pcb_circuit_file(descriptor.entrypoint)
+        entry_name = "circuit.json" if is_pcb else ("seed.json" if is_json else "main.py")
         target_main = os.path.join(target_dir, entry_name)
         with open(target_main, 'w', encoding='utf-8') as f:
             f.write(code)
+        if entry_name.endswith(".py"):
+            try:
+                with open(target_main + ".txt", 'w', encoding='utf-8') as f:
+                    f.write(code)
+            except Exception:
+                pass
 
         desc_text = description or f"Saved tool: {name}"
         manifest = {
@@ -137,6 +275,268 @@ class ModuleManager:
             path=target_dir,
             is_scratch=False
         )
+
+    def create_pcb_chip(
+        self,
+        name,
+        engine=None,
+        category="Basics",
+        archetype="pad",
+        badge=None,
+        color=None,
+        description=None,
+        mod_id=None,
+    ):
+        """Create and persist a native `circuit.json` Wireworld+ PCB chip module."""
+        from core.wireworld import WireworldEngine, _clean_ascii, _short_badge
+
+        clean_name = _clean_ascii(name, "Custom Chip")
+        slug = re.sub(r"[^a-z0-9_]", "_", str(mod_id or clean_name).lower().replace("-", "_")).strip("_") or "custom_chip"
+        if mod_id is None:
+            cand = slug
+            idx = 2
+            while os.path.exists(os.path.join(self.circuits_dir, cand)):
+                cand = f"{slug}_{idx}"
+                idx += 1
+            slug = cand
+
+        if engine is None:
+            eng = WireworldEngine(cols=13, rows=9, tick_hz=8.0)
+            p_in = eng.add_tile_from_preset("pin_in", col=1, row=4, tile_id="pin_in", label="Chip IN")
+            p_out = eng.add_tile_from_preset("pin_out", col=10, row=4, tile_id="pin_out", label="Chip OUT")
+            if p_in and p_out:
+                eng.draw_copper_line(p_in.col + p_in.w, 4, p_out.col - 1, 4)
+        else:
+            eng = engine
+
+        bdg = _short_badge(badge or clean_name, "CHIP")
+        col_rgba = list(color) if color else [0.18, 0.92, 0.76, 1.0]
+        target_dir = os.path.join(self.circuits_dir, slug)
+        os.makedirs(target_dir, exist_ok=True)
+
+        circuit_data = eng.to_dict()
+        circuit_data["format"] = "wireworld_pcb"
+        circuit_data["name"] = clean_name
+        circuit_data["badge"] = bdg
+        circuit_data["color"] = col_rgba
+
+        circuit_path = os.path.join(target_dir, "circuit.json")
+        with open(circuit_path, "w", encoding="utf-8") as f:
+            json.dump(circuit_data, f, indent=2)
+
+        desc_text = description or f"Custom Wireworld PCB chip: {clean_name}"
+        manifest = {
+            "id": slug,
+            "name": clean_name,
+            "version": "1.0.0",
+            "author": "user",
+            "category": category or "Basics",
+            "archetype": archetype or "pad",
+            "badge": bdg,
+            "color": col_rgba,
+            "description": desc_text,
+            "entrypoint": "circuit.json",
+            "trust_level": TrustLevel.TRUSTED,
+        }
+        with open(os.path.join(target_dir, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
+
+        return ModuleDescriptor(
+            mod_id=slug,
+            name=clean_name,
+            category=manifest["category"],
+            description=desc_text,
+            entrypoint=circuit_path,
+            trust_level=TrustLevel.TRUSTED,
+            path=target_dir,
+            is_scratch=False,
+            archetype=manifest["archetype"],
+            badge=bdg,
+            color=col_rgba,
+        )
+
+    def save_pcb_chip(self, descriptor, engine):
+        """Overwrite a native `.json` Wireworld PCB module file directly from `engine`."""
+        data = engine.to_dict()
+        data["format"] = "wireworld_pcb"
+        if getattr(descriptor, "name", None):
+            data["name"] = descriptor.name
+        if getattr(descriptor, "badge", None):
+            data["badge"] = descriptor.badge
+        if getattr(descriptor, "color", None):
+            data["color"] = list(descriptor.color)
+        with open(descriptor.entrypoint, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        return descriptor.entrypoint
+
+    def create_python_module(
+        self,
+        code,
+        name=None,
+        category="Apps",
+        description=None,
+        mod_id=None,
+        badge=None,
+        color=None,
+        sanitize=True,
+        overwrite=False,
+    ):
+        """Create and persist a permanent Python (`main.py`) OpenHubModule."""
+        if not code or not str(code).strip():
+            raise ValueError("Python module code is empty.")
+
+        src = str(code)
+        if sanitize:
+            try:
+                from core.sanitizer import CodeSanitizer
+                src = CodeSanitizer.sanitize(src)
+            except Exception:
+                pass
+
+        # Validate Python syntax up front so broken code is rejected cleanly
+        ast.parse(src)
+
+        inferred_name, inferred_desc, inferred_badge = infer_python_module_meta(src, fallback_name=name)
+        clean_name = (name or inferred_name or "Python Module").strip()
+        desc_text = (description or inferred_desc or f"Custom Python OpenHub module: {clean_name}").strip()
+        bdg = (badge or inferred_badge or "PY")[:4].upper()
+        col_rgba = list(color) if color else [0.02, 0.71, 0.83, 1.0]
+
+        slug_source = str(mod_id or clean_name).lower().replace("-", "_").replace(" ", "_")
+        slug = re.sub(r"[^a-z0-9_]", "", slug_source).strip("_") or "python_module"
+        if mod_id is None and not overwrite:
+            cand = slug
+            idx = 2
+            while os.path.exists(os.path.join(self.modules_dir, cand)):
+                cand = f"{slug}_{idx}"
+                idx += 1
+            slug = cand
+
+        target_dir = os.path.join(self.modules_dir, slug)
+        os.makedirs(target_dir, exist_ok=True)
+
+        main_path = os.path.join(target_dir, "main.py")
+        with open(main_path, "w", encoding="utf-8") as f:
+            f.write(src)
+        try:
+            with open(main_path + ".txt", "w", encoding="utf-8") as f:
+                f.write(src)
+        except Exception:
+            pass
+
+        manifest = {
+            "id": slug,
+            "name": clean_name,
+            "version": "1.0.0",
+            "author": "user",
+            "category": category or "Apps",
+            "archetype": "app",
+            "badge": bdg,
+            "color": col_rgba,
+            "description": desc_text,
+            "entrypoint": "main.py",
+            "trust_level": TrustLevel.TRUSTED,
+        }
+        with open(os.path.join(target_dir, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
+
+        return ModuleDescriptor(
+            mod_id=slug,
+            name=clean_name,
+            category=manifest["category"],
+            description=desc_text,
+            entrypoint=main_path,
+            trust_level=TrustLevel.TRUSTED,
+            path=target_dir,
+            is_scratch=False,
+            archetype=manifest["archetype"],
+            badge=bdg,
+            color=col_rgba,
+        )
+
+    def import_python_file(
+        self,
+        file_path,
+        name=None,
+        category="Apps",
+        description=None,
+        mod_id=None,
+        sanitize=True,
+        overwrite=False,
+    ):
+        """Import a standalone `.py` OpenHubModule file into `modules/<id>/main.py`."""
+        abs_path = os.path.abspath(os.path.expanduser(str(file_path)))
+        if not os.path.isfile(abs_path):
+            raise FileNotFoundError(f"Python module file not found: {abs_path}")
+        with open(abs_path, "r", encoding="utf-8") as f:
+            code = f.read()
+        fallback = name
+        if not fallback:
+            # Prefer docstring title over generic filenames like gemini-code-1234.py
+            inferred_name, _, _ = infer_python_module_meta(code, fallback_name=abs_path)
+            fallback = inferred_name
+        return self.create_python_module(
+            code=code,
+            name=fallback,
+            category=category,
+            description=description,
+            mod_id=mod_id,
+            sanitize=sanitize,
+            overwrite=overwrite,
+        )
+
+    def list_input_python_files(self):
+        """Return sorted absolute paths to `.py` files placed in `<root>/input/`."""
+        input_dir = os.path.join(self.root_dir, "input")
+        if not os.path.isdir(input_dir):
+            return []
+        files = []
+        for fn in sorted(os.listdir(input_dir)):
+            if fn.endswith(".py") and not fn.startswith("__"):
+                full = os.path.join(input_dir, fn)
+                if os.path.isfile(full):
+                    files.append(full)
+        return files
+
+    def list_pcb_chips(self):
+        """
+        Return metadata for every native `circuit.json` PCB chip in `circuits/`
+        plus any opt-in Python OpenHubModule declaring `PCB_PINS`.
+        """
+        chips = []
+        seen = set()
+        for desc in self.scan_circuits():
+            if is_pcb_circuit_file(desc.entrypoint):
+                seen.add(desc.id)
+                chips.append({
+                    "id": desc.id,
+                    "name": desc.name,
+                    "badge": desc.badge or desc.id[:4].upper(),
+                    "color": desc.color or [0.18, 0.92, 0.76, 1.0],
+                    "category": desc.category,
+                    "circuit_path": desc.entrypoint,
+                    "kind": "circuit",
+                })
+
+        permanent, _ = self.scan()
+        for desc in permanent:
+            if desc.id in seen:
+                continue
+            pins = extract_python_pcb_pins(desc.entrypoint)
+            if pins:
+                seen.add(desc.id)
+                chips.append({
+                    "id": desc.id,
+                    "name": desc.name,
+                    "badge": desc.badge or desc.id[:4].upper(),
+                    "color": desc.color or [0.02, 0.71, 0.83, 1.0],
+                    "category": "Apps",
+                    "circuit_path": None,
+                    "entrypoint": desc.entrypoint,
+                    "kind": "python_bridge",
+                    "pcb_pins": pins,
+                })
+        return chips
 
     def delete(self, descriptor):
         """Deletes a scratch script or permanent module directory."""

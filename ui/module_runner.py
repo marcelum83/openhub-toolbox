@@ -19,7 +19,11 @@ class ModuleRunnerScreen(Screen):
         self.active_module_widget = None
         self.active_descriptor = None
         
-        self.forge = app_manager.forge
+        if app_manager is not None and hasattr(app_manager, "forge"):
+            self.forge = app_manager.forge
+        else:
+            from core.forge_agent import ForgeEngine
+            self.forge = ForgeEngine()
         self.forge.bind(on_forge_success=self.on_live_forge_success)
         self.forge.bind(on_forge_error=self.on_live_forge_error)
         
@@ -137,18 +141,36 @@ class ModuleRunnerScreen(Screen):
         self.mutate_bg.size = instance.size
 
     def set_module(self, descriptor, widget):
+        prev_widget = self.active_module_widget
+        if prev_widget is not None and prev_widget is not widget:
+            for hook in ("on_pause", "on_unload"):
+                if hasattr(prev_widget, hook):
+                    try:
+                        getattr(prev_widget, hook)()
+                    except Exception as e:
+                        print(f"[ModuleRunner] previous widget {hook} error: {e}")
+
         self.active_descriptor = descriptor
         self.active_module_widget = widget
         self.lbl_title.text = f"{descriptor.name}"
-        
+
         self.viewport.clear_widgets()
         self.viewport.add_widget(widget)
-        
+
         if hasattr(widget, 'on_resume'):
             try:
                 widget.on_resume()
             except Exception as e:
                 print(f"[ModuleRunner] on_resume error: {e}")
+                from core.runner import build_error_boundary_widget
+                err_widget = build_error_boundary_widget(
+                    descriptor.name,
+                    f"on_resume crashed: {type(e).__name__}: {e}",
+                    on_fix_callback=lambda *_: self.open_in_forge(None),
+                )
+                self.active_module_widget = err_widget
+                self.viewport.clear_widgets()
+                self.viewport.add_widget(err_widget)
 
     def on_back_clicked(self, instance):
         if self.active_module_widget and hasattr(self.active_module_widget, 'on_pause'):

@@ -1,0 +1,18 @@
+{
+  "id": "half_adder",
+  "name": "Half Adder",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Machines",
+  "archetype": "pad",
+  "badge": "ADD",
+  "color": [
+    0.46,
+    0.72,
+    1.0,
+    1.0
+  ],
+  "description": "Composed machine nesting Copper XOR + AND Gate + crossover bridge.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

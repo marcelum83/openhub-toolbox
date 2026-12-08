@@ -1,0 +1,18 @@
+{
+  "id": "pulse_key",
+  "name": "Pulse Key",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Basics",
+  "archetype": "pad",
+  "badge": "KEY",
+  "color": [
+    0.16,
+    0.78,
+    1.0,
+    1.0
+  ],
+  "description": "Tactile momentary button emitting an electron head onto copper.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

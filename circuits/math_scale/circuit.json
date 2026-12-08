@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 16,
+  "rows": 10,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      3,
+      5,
+      1
+    ],
+    [
+      4,
+      5,
+      1
+    ],
+    [
+      7,
+      5,
+      1
+    ],
+    [
+      8,
+      5,
+      1
+    ],
+    [
+      9,
+      5,
+      1
+    ],
+    [
+      10,
+      5,
+      1
+    ],
+    [
+      11,
+      5,
+      1
+    ],
+    [
+      9,
+      6,
+      1
+    ],
+    [
+      9,
+      7,
+      1
+    ],
+    [
+      9,
+      8,
+      1
+    ],
+    [
+      10,
+      8,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "pin_in",
+      "kind": "pin_in",
+      "label": "Val IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "IN"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "math_main",
+      "kind": "math_op",
+      "label": "Scale *40",
+      "badge": "*40",
+      "col": 5,
+      "row": 5,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.12,
+        0.86,
+        0.76,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "op": "*",
+        "operand": 40.0
+      },
+      "state": {
+        "active": false,
+        "value": "+1"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_out",
+      "kind": "pin_out",
+      "label": "Val OUT",
+      "badge": "OUT",
+      "col": 12,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        1.0,
+        0.78,
+        0.22,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "pin_name": "OUT"
+      },
+      "state": {
+        "active": false,
+        "value": "OUT"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "dsp_out",
+      "kind": "display",
+      "label": "Result",
+      "badge": "DSP",
+      "col": 11,
+      "row": 8,
+      "w": 2,
+      "h": 2,
+      "color": [
+        1.0,
+        0.76,
+        0.16,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "prefix": ""
+      },
+      "state": {
+        "active": false,
+        "value": "--"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Math Scale",
+  "badge": "40",
+  "color": [
+    0.12,
+    0.88,
+    0.78,
+    1.0
+  ]
+}

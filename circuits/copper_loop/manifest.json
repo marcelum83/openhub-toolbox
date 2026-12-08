@@ -1,0 +1,18 @@
+{
+  "id": "copper_loop",
+  "name": "Copper Loop",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Basics",
+  "archetype": "switch",
+  "badge": "LOOP",
+  "color": [
+    0.1,
+    0.9,
+    0.96,
+    1.0
+  ],
+  "description": "Pure 4-state Wireworld 12-tick copper ring oscillator.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

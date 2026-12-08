@@ -13,17 +13,18 @@ if [ "$SERVE_ONLY" = false ]; then
     source /home/mike/Documents/main/MicroProjects/VortexIDE/.venv/bin/activate
     export PATH="/home/mike/Documents/main/MicroProjects/VortexIDE/.venv/bin:$PATH"
 
-    # Sync .txt companions for built-in modules
+    # Sync .txt companions for built-in modules and refresh catalog
     for d in modules/*/; do
         if [ -f "$d/main.py" ]; then
             cp "$d/main.py" "$d/main.py.txt"
         fi
     done
+    python3 build_catalog.py || true
 
     # Stamp build metadata into app root BEFORE packaging so the APK knows its own build_timestamp
     BUILD_TS=$(date +%s)
     BUILD_DATE=$(date "+%Y-%m-%d %H:%M:%S")
-    CHANGELOG="L-system generative UI engine, .json seed modules, reliable Wi-Fi discovery, and native OTA install"
+    CHANGELOG="Apps-First OpenHub workbench, dedicated Wireworld+ PCB Lab (circuits/), Paste & Run Python import, opt-in PCB_PINS bridge, Earthship Thermal Sim, and AGY Terminal"
     cat <<EOF > build_meta.json
 {
   "version": "1.0.0",

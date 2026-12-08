@@ -1,0 +1,18 @@
+{
+  "id": "haptic_led",
+  "name": "Torch & Buzz",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "I/O",
+  "archetype": "switch",
+  "badge": "OUT",
+  "color": [
+    0.96,
+    0.44,
+    0.24,
+    1.0
+  ],
+  "description": "Hardware actuator chip driving the LED torch and haptic buzzer.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

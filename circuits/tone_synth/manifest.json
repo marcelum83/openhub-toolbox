@@ -1,0 +1,18 @@
+{
+  "id": "tone_synth",
+  "name": "Tone Synth",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "I/O",
+  "archetype": "pad",
+  "badge": "SND",
+  "color": [
+    0.24,
+    0.86,
+    1.0,
+    1.0
+  ],
+  "description": "Multi-mode synth (Penta/Chrom/Linear/Raw Hz) with separate Trig IN and Freq CV pins.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

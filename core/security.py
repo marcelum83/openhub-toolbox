@@ -3,6 +3,11 @@ OpenHub Security & Sandbox Broker
 Manages permissions and provides a safe Host API proxy to dynamic modules.
 """
 import os
+import threading
+
+_WORLD_BUS_LOCK = threading.RLock()
+_WORLD_BRIDGES = {}  # module_id -> {"state_fn": callable, "action_fn": callable}
+_LAST_WORLD_ID = None
 import shutil
 
 class TrustLevel:
@@ -18,17 +23,27 @@ class HostAPI:
         self.module_id = module_id
         self.trust_level = trust_level
         self._hardware = hardware_bridge
+        self._storage_root = (
+            os.path.abspath(storage_root)
+            if storage_root
+            else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        )
         
         # Dedicated sandboxed storage directory for this module
         try:
             if storage_root:
-                self._module_dir = os.path.join(storage_root, "modules_data", module_id)
+                self._module_dir = os.path.join(self._storage_root, "modules_data", module_id)
                 os.makedirs(self._module_dir, exist_ok=True)
             else:
                 self._module_dir = os.path.abspath(f"./data/{module_id}")
                 os.makedirs(self._module_dir, exist_ok=True)
         except Exception:
             self._module_dir = f"/tmp/{module_id}"
+
+    @property
+    def storage_root(self):
+        """Root directory of the OpenHub host environment."""
+        return self._storage_root
 
     @property
     def hardware(self):
@@ -49,33 +64,85 @@ class HostAPI:
 
     def get_server_host(self):
         """Retrieve configured PC server address from host settings."""
-        try:
-            import json
-            if self._storage_root:
-                s_path = os.path.join(self._storage_root, "settings.json")
-                if os.path.exists(s_path):
-                    with open(s_path, 'r', encoding='utf-8') as f:
-                        data = json.load(f)
-                        return data.get("server_host", "10.112.214.29:8080")
-        except Exception:
-            pass
-        return "10.112.214.29:8080"
+        from core.config import ConfigManager
+        return ConfigManager(self._storage_root).get_server_host()
 
     def save_server_host(self, host):
         """Update and persist server address across host and modules."""
+        from core.config import ConfigManager
+        ConfigManager(self._storage_root).save_server_host(host)
+
+    # --- Opt-In Python <-> PCB Lab Pin Bridge ---
+
+    def emit_pin(self, pin_name, value=1):
+        """Emit a signal pulse from this Python module onto the Wireworld+ PCB bus."""
+        from core.pin_bus import get_pin_bus
+        get_pin_bus().emit_output(self.module_id, pin_name, value=value)
+
+    def on_pin(self, pin_name, callback):
+        """Register a callback(pin_name, payload) for incoming PCB pulses on `pin_name` (or '*')."""
+        from core.pin_bus import get_pin_bus
+        get_pin_bus().register_input_handler(self.module_id, pin_name, callback)
+
+    def clear_pin_handlers(self):
+        """Unregister all PCB input pin handlers owned by this module."""
+        from core.pin_bus import get_pin_bus
+        get_pin_bus().unregister_module(self.module_id)
+
+    # --- Unified Observation / Action Bus ---
+
+    def register_world_bridge(self, state_fn, action_fn=None):
+        """Register a running module's structured observation & action handlers."""
+        global _LAST_WORLD_ID
+        with _WORLD_BUS_LOCK:
+            _WORLD_BRIDGES[self.module_id] = {
+                "state_fn": state_fn,
+                "action_fn": action_fn,
+            }
+            _LAST_WORLD_ID = self.module_id
+
+    def unregister_world_bridge(self):
+        """Remove this module from the active observation/action bus."""
+        global _LAST_WORLD_ID
+        with _WORLD_BUS_LOCK:
+            _WORLD_BRIDGES.pop(self.module_id, None)
+            if _LAST_WORLD_ID == self.module_id:
+                _LAST_WORLD_ID = next(reversed(_WORLD_BRIDGES), None) if _WORLD_BRIDGES else None
+
+    @staticmethod
+    def list_world_modules():
+        with _WORLD_BUS_LOCK:
+            return list(_WORLD_BRIDGES.keys())
+
+    @staticmethod
+    def get_world_observation(module_id=None):
+        """Return compact structured state from the active (or specified) world module."""
+        with _WORLD_BUS_LOCK:
+            target_id = module_id or _LAST_WORLD_ID
+            entry = _WORLD_BRIDGES.get(target_id) if target_id else None
+        if not entry or not callable(entry.get("state_fn")):
+            return None
         try:
-            import json
-            if self._storage_root:
-                s_path = os.path.join(self._storage_root, "settings.json")
-                data = {}
-                if os.path.exists(s_path):
-                    with open(s_path, 'r', encoding='utf-8') as f:
-                        data = json.load(f)
-                data["server_host"] = host
-                with open(s_path, 'w', encoding='utf-8') as f:
-                    json.dump(data, f, indent=2)
+            obs = entry["state_fn"]()
+            if isinstance(obs, dict):
+                obs.setdefault("module_id", target_id)
+            return obs
         except Exception as e:
-            print(f"[HostAPI] Error saving server host: {e}")
+            return {"module_id": target_id, "error": str(e)}
+
+    @staticmethod
+    def dispatch_world_action(action, module_id=None):
+        """Execute a structured action on the active (or specified) world module."""
+        with _WORLD_BUS_LOCK:
+            target_id = module_id or _LAST_WORLD_ID
+            entry = _WORLD_BRIDGES.get(target_id) if target_id else None
+        if not entry or not callable(entry.get("action_fn")):
+            return False, {"error": f"No active world action handler for '{target_id}'"}
+        try:
+            res = entry["action_fn"](action)
+            return True, res if isinstance(res, dict) else {"result": res}
+        except Exception as e:
+            return False, {"error": str(e)}
 
 def analyze_code_risk(code):
     """Static risk evaluation using AST analysis for dynamic modules."""

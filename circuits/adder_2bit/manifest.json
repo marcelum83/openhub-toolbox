@@ -1,0 +1,18 @@
+{
+  "id": "adder_2bit",
+  "name": "2-Bit Adder",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Machines",
+  "archetype": "meter",
+  "badge": "ADD2",
+  "color": [
+    0.42,
+    0.6,
+    1.0,
+    1.0
+  ],
+  "description": "4-level fractal 2-bit ripple-carry adder (Half Adder + Full Adder).",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "loop_counter",
+  "name": "Auto Counter",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Counters",
+  "archetype": "meter",
+  "badge": "AUTO",
+  "color": [
+    0.12,
+    0.92,
+    0.74,
+    1.0
+  ],
+  "description": "Nested chip: Copper Loop wired into Pulse Counter and Display.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

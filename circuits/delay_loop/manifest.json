@@ -1,0 +1,18 @@
+{
+  "id": "delay_loop",
+  "name": "Delay Coil",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Logic",
+  "archetype": "meter",
+  "badge": "DLY",
+  "color": [
+    0.26,
+    0.64,
+    0.98,
+    1.0
+  ],
+  "description": "Pure copper serpentine delay line (26-tick propagation).",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

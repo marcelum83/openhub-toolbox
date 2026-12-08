@@ -10,9 +10,13 @@ import urllib.request
 from kivy.clock import Clock
 from kivy.utils import platform
 
-DEFAULT_SERVER_HOST = "10.112.214.29:8080"
-DEFAULT_GITHUB_REPO = "marcelum83/openhub-toolbox"
-DEFAULT_GITHUB_BRANCH = "master"
+from core.config import (
+    ConfigManager,
+    DEFAULT_GITHUB_BRANCH,
+    DEFAULT_GITHUB_REPO,
+    DEFAULT_SERVER_HOST,
+)
+
 DEFAULT_CATALOG_SOURCE = "github"
 SETTINGS_FILE = "settings.json"
 
@@ -20,7 +24,8 @@ class UpdateManager:
     def __init__(self, app_root, current_version="1.0.0"):
         self.app_root = app_root
         self.current_version = current_version
-        self.settings_path = os.path.join(app_root, SETTINGS_FILE)
+        self.config = ConfigManager(app_root)
+        self.settings_path = self.config.settings_path
         settings = self.load_settings()
         self.server_host = settings.get("server_host", DEFAULT_SERVER_HOST)
         self.github_repo = settings.get("github_repo", DEFAULT_GITHUB_REPO)
@@ -35,17 +40,10 @@ class UpdateManager:
         self.load_local_meta()
 
     def load_settings(self):
-        if os.path.exists(self.settings_path):
-            try:
-                with open(self.settings_path, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-            except Exception:
-                pass
-        return {}
+        return self.config.load()
 
     def get_api_key(self):
-        data = self.load_settings()
-        return data.get("gemini_api_key", os.getenv("GEMINI_API_KEY", ""))
+        return self.config.get_gemini_api_key()
 
     def get_github_repo(self):
         data = self.load_settings()
@@ -64,29 +62,25 @@ class UpdateManager:
         return data.get("catalog_source", self.catalog_source or DEFAULT_CATALOG_SOURCE)
 
     def save_settings(self, server_host=None, gemini_api_key=None, github_repo=None, github_branch=None, github_token=None, catalog_source=None):
-        data = self.load_settings()
+        updates = {}
         if server_host is not None:
             self.server_host = server_host.strip() or DEFAULT_SERVER_HOST
-            data["server_host"] = self.server_host
+            updates["server_host"] = self.server_host
         if gemini_api_key is not None:
-            data["gemini_api_key"] = gemini_api_key.strip()
+            updates["gemini_api_key"] = gemini_api_key.strip()
         if github_repo is not None:
             self.github_repo = github_repo.strip() or DEFAULT_GITHUB_REPO
-            data["github_repo"] = self.github_repo
+            updates["github_repo"] = self.github_repo
         if github_branch is not None:
             self.github_branch = github_branch.strip() or DEFAULT_GITHUB_BRANCH
-            data["github_branch"] = self.github_branch
+            updates["github_branch"] = self.github_branch
         if github_token is not None:
             self.github_token = github_token.strip()
-            data["github_token"] = self.github_token
+            updates["github_token"] = self.github_token
         if catalog_source is not None:
             self.catalog_source = catalog_source.strip() or DEFAULT_CATALOG_SOURCE
-            data["catalog_source"] = self.catalog_source
-        try:
-            with open(self.settings_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, indent=2)
-        except Exception as e:
-            print(f"[UpdateManager] Error saving settings: {e}")
+            updates["catalog_source"] = self.catalog_source
+        self.config.save(updates)
 
     def load_server_host(self):
         return self.server_host

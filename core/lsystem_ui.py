@@ -273,6 +273,7 @@ class LSystemContext:
         force_sim=False,
         default_poll=2.5,
         visited_seed_urls=None,
+        visited_module_ids=None,
     ):
         self.host_api = host_api
         self.base_url = base_url
@@ -280,12 +281,14 @@ class LSystemContext:
         self.force_sim = force_sim
         self.default_poll = float(default_poll)
         self.visited_seed_urls = set(visited_seed_urls or ())
+        self.visited_module_ids = set(visited_module_ids or ())
         self.sim_state = {}
         self._poll_specs = []
         self._scheduled_events = []
         self._cleanup_callbacks = []
         self._status_listeners = []
         self._child_contexts = []
+        self._embedded_widgets = []
         self._last_mode = "SIM" if force_sim else "LIVE"
         self._alive = False
 
@@ -301,11 +304,21 @@ class LSystemContext:
             force_sim=self.force_sim,
             default_poll=self.default_poll if default_poll is None else default_poll,
             visited_seed_urls=visited,
+            visited_module_ids=set(self.visited_module_ids),
         )
         for listener in self._status_listeners:
             child.add_status_listener(listener)
         self._child_contexts.append(child)
         return child
+
+    def register_embedded_widget(self, widget):
+        """Tracks an embedded module widget for on_resume/on_pause propagation."""
+        self._embedded_widgets.append(widget)
+        if self._alive and hasattr(widget, "on_resume"):
+            try:
+                widget.on_resume()
+            except Exception:
+                pass
 
     def register_poller(self, interval, callback):
         """Registers a periodic callback managed by the root widget lifecycle."""
@@ -341,10 +354,22 @@ class LSystemContext:
         for child in list(self._child_contexts):
             child.force_sim = self.force_sim
             child.start()
+        for emb in list(self._embedded_widgets):
+            if hasattr(emb, "on_resume"):
+                try:
+                    emb.on_resume()
+                except Exception:
+                    pass
 
     def stop(self):
         """Stops all active polling schedules, docked child contexts, and pending timers."""
         self._alive = False
+        for emb in list(self._embedded_widgets):
+            if hasattr(emb, "on_pause"):
+                try:
+                    emb.on_pause()
+                except Exception:
+                    pass
         for child in list(self._child_contexts):
             child.stop()
         for ev in self._scheduled_events:
@@ -1416,6 +1441,97 @@ class UI_Rules:
         _run_scan()
         return card
 
+    @staticmethod
+    def build_module_embed(data, ctx):
+        """
+        Embeds any installed OpenHub module (.py or .json) inside an L-system card.
+        Enables drag-and-drop remixing and forking across ALL modules.
+        """
+        mod_id = str(data.get("module_id", "")).strip()
+        title = str(data.get("title") or data.get("label") or mod_id or "Embedded Module")
+        embed_h = max(120, int(data.get("height", 260)))
+
+        card = BoxLayout(
+            orientation="vertical",
+            padding=[dp(8), dp(8), dp(8), dp(8)],
+            spacing=dp(6),
+            size_hint_y=None,
+            height=dp(embed_h + 42),
+        )
+        _bind_card_bg(card, ColorSystem.SURFACE, ColorSystem.SECONDARY, radius=12)
+
+        hdr = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(26), spacing=dp(6))
+        lbl = Label(
+            text=f"🧩 {title}",
+            font_size="13sp",
+            bold=True,
+            color=ColorSystem.SECONDARY,
+            halign="left",
+            valign="middle",
+        )
+        lbl.bind(size=lbl.setter("text_size"))
+        hdr.add_widget(lbl)
+
+        tag = Label(
+            text=mod_id or "module",
+            font_size="10sp",
+            color=ColorSystem.TEXT_MUTED,
+            size_hint_x=None,
+            width=dp(110),
+            halign="right",
+            valign="middle",
+        )
+        tag.bind(size=tag.setter("text_size"))
+        hdr.add_widget(tag)
+        card.add_widget(hdr)
+
+        if not mod_id:
+            card.add_widget(Label(text="Missing module_id", color=ColorSystem.WARNING, font_size="12sp"))
+            return card
+
+        if mod_id in ctx.visited_module_ids:
+            card.add_widget(Label(text=f"Cycle prevented for '{mod_id}'", color=ColorSystem.WARNING, font_size="12sp"))
+            return card
+
+        try:
+            from core.runner import ModuleLoader
+            from core.scanner import ModuleScanner
+            from core.security import HostAPI
+
+            root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            scanner = ModuleScanner(os.path.join(root_dir, "modules"))
+            permanent, scratch = scanner.scan_all()
+            circuits_dir = os.path.join(root_dir, "circuits")
+            circuits = ModuleScanner(circuits_dir).scan_all()[0] if os.path.isdir(circuits_dir) else []
+            desc = next(
+                (
+                    d for d in permanent + scratch + circuits
+                    if d.id == mod_id or (d.path and os.path.basename(d.path) == mod_id)
+                ),
+                None,
+            )
+            if desc is None:
+                card.add_widget(Label(text=f"Module '{mod_id}' not found", color=ColorSystem.DANGER, font_size="12sp"))
+                return card
+
+            hw = ctx.host_api.hardware if ctx.host_api else None
+            sub_host = HostAPI(
+                module_id=desc.id,
+                trust_level=desc.trust_level,
+                hardware_bridge=hw,
+                storage_root=root_dir,
+            )
+            ctx.visited_module_ids.add(mod_id)
+            widget = ModuleLoader.load_module_widget(desc, sub_host)
+            if isinstance(widget, LSystemRootWidget) and widget.ctx is not None:
+                widget.ctx.visited_module_ids.update(ctx.visited_module_ids)
+            widget.size_hint = (1, 1)
+            card.add_widget(widget)
+            ctx.register_embedded_widget(widget)
+        except Exception as e:
+            card.add_widget(Label(text=f"Embed error ({mod_id}): {e}", color=ColorSystem.DANGER, font_size="11sp"))
+        return card
+
 
 # Grammar Registry: maps `node_type` -> (builder_fn, is_container)
 PRODUCTION_RULES = {
@@ -1424,6 +1540,7 @@ PRODUCTION_RULES = {
     "grid_container": (UI_Rules.build_grid, True),
     "node_graft": (UI_Rules.build_node_graft, True),
     "edge_dock": (UI_Rules.build_edge_dock, True),
+    "module_embed": (UI_Rules.build_module_embed, False),
     "sensor_readout": (UI_Rules.build_sensor, False),
     "actuator_slider": (UI_Rules.build_actuator_slider, False),
     "actuator_toggle": (UI_Rules.build_actuator_toggle, False),

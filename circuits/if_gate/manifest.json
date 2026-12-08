@@ -1,0 +1,18 @@
+{
+  "id": "if_gate",
+  "name": "If Gate",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Logic",
+  "archetype": "switch",
+  "badge": "<10",
+  "color": [
+    0.94,
+    0.45,
+    0.95,
+    1.0
+  ],
+  "description": "Programmable comparator gate (<, <=, ==, >=, >, !=) with fine front-panel tuning.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

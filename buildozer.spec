@@ -15,6 +15,9 @@ source.dir = .
 # (list) Source files to include (let empty to include all the files)
 source.include_exts = py,png,jpg,kv,ttf,json,wav,mp3,txt,src
 
+# (list) List of exclusions using pattern matching
+source.exclude_patterns = settings.json,.env,tests/*,.git/*,tools/*,input/*,modules_data/*
+
 # (str) Application versioning
 version = 1.0.0
 

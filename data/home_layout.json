@@ -1,46 +1,60 @@
 {
-  "version": 1,
+  "version": 3,
   "pinned_apps": [
+    "earthship_thermal_sim",
     "spirit_level",
+    "compass",
     "metronome",
     "unit_converter",
-    "compass",
-    "reaction",
     "stopwatch",
     "decibel_meter",
-    "monster_battle",
-    "nexus_remote",
     "flashlight",
     "lux_meter",
     "pitch_tuner",
-    "cellular_automata",
-    "dice_roller",
-    "bouncing_ball"
+    "van_microgrid",
+    "greenhouse_loop"
   ],
   "dock_apps": [
     {
       "id": "agent",
       "type": "system",
       "name": "Agent",
-      "icon": "🧠"
+      "icon": "AI"
     },
     {
       "id": "forge",
       "type": "system",
       "name": "Forge",
-      "icon": "⚡"
+      "icon": "DEV"
     },
     {
-      "id": "nexus_remote",
-      "type": "module",
-      "name": "Remote",
-      "icon": "🖥️"
+      "id": "pcb_lab",
+      "type": "system",
+      "name": "PCB Lab",
+      "icon": "PCB"
     },
     {
       "id": "settings",
       "type": "system",
       "name": "Sync",
-      "icon": "⚙️"
+      "icon": "CFG"
     }
-  ]
+  ],
+  "tile_positions": {},
+  "board_zoom": 0.9,
+  "pcb_pinned_chips": [
+    "pulse_clock",
+    "poly_die",
+    "if_gate",
+    "tone_synth",
+    "signal_display",
+    "haptic_led",
+    "copper_loop",
+    "pulse_counter",
+    "pulse_key",
+    "toggle_latch",
+    "binary_counter",
+    "step_sequencer"
+  ],
+  "pcb_tile_positions": {}
 }

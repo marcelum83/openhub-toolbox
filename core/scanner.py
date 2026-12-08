@@ -9,8 +9,9 @@ import importlib.util
 from core.security import TrustLevel
 
 class ModuleDescriptor:
-    def __init__(self, mod_id, name, category, description, entrypoint, icon=None, 
-                 trust_level=TrustLevel.TRUSTED, path=None, version="1.0.0", is_scratch=False):
+    def __init__(self, mod_id, name, category, description, entrypoint, icon=None,
+                 trust_level=TrustLevel.TRUSTED, path=None, version="1.0.0", is_scratch=False,
+                 archetype=None, badge=None, color=None):
         self.id = mod_id
         self.name = name
         self.category = category
@@ -21,6 +22,9 @@ class ModuleDescriptor:
         self.path = path
         self.version = version
         self.is_scratch = is_scratch
+        self.archetype = archetype
+        self.badge = badge
+        self.color = color
 
 class ModuleScanner:
     def __init__(self, modules_root):
@@ -76,11 +80,33 @@ class ModuleScanner:
                             trust_level=data.get("trust_level", TrustLevel.TRUSTED),
                             path=item_path,
                             version=data.get("version", "1.0.0"),
-                            is_scratch=False
+                            is_scratch=False,
+                            archetype=data.get("archetype"),
+                            badge=data.get("badge"),
+                            color=data.get("color"),
                         )
                         permanent.append(desc)
                     except Exception as e:
                         print(f"[Scanner] Error parsing manifest in {item}: {e}")
+            elif os.path.isfile(item_path) and item.endswith(".py") and not item.startswith("__") and not item.endswith(".tmp.py"):
+                # Allow dropping standalone `.py` OpenHubModule files directly into `modules/`
+                mod_id = os.path.splitext(item)[0]
+                clean_name = mod_id.replace("_", " ").replace("-", " ").title()
+                desc = ModuleDescriptor(
+                    mod_id=mod_id,
+                    name=clean_name,
+                    category="Apps",
+                    description=f"Drop-in Python module ({item})",
+                    entrypoint=item_path,
+                    icon=None,
+                    trust_level=TrustLevel.EXPERIMENTAL,
+                    path=item_path,
+                    version="1.0.0",
+                    is_scratch=False,
+                    archetype="app",
+                    badge="PY",
+                )
+                permanent.append(desc)
 
         # 2. Scan Scratch / Temporary Experiments in modules/scratch/*.py or *.json
         if os.path.exists(self.scratch_root):

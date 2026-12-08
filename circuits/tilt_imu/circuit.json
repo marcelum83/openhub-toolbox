@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 16,
+  "rows": 10,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      7,
+      1,
+      1
+    ],
+    [
+      8,
+      1,
+      1
+    ],
+    [
+      9,
+      1,
+      1
+    ],
+    [
+      10,
+      1,
+      1
+    ],
+    [
+      7,
+      2,
+      1
+    ],
+    [
+      7,
+      3,
+      1
+    ],
+    [
+      7,
+      4,
+      1
+    ],
+    [
+      3,
+      5,
+      1
+    ],
+    [
+      6,
+      5,
+      1
+    ],
+    [
+      7,
+      5,
+      1
+    ],
+    [
+      8,
+      5,
+      1
+    ],
+    [
+      9,
+      5,
+      1
+    ],
+    [
+      10,
+      5,
+      1
+    ],
+    [
+      11,
+      5,
+      1
+    ],
+    [
+      12,
+      5,
+      1
+    ],
+    [
+      9,
+      6,
+      1
+    ],
+    [
+      9,
+      7,
+      1
+    ],
+    [
+      9,
+      8,
+      1
+    ],
+    [
+      12,
+      8,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "pin_in",
+      "kind": "pin_in",
+      "label": "Poll IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "IN"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "sns_imu",
+      "kind": "sensor_tilt",
+      "label": "Tilt IMU",
+      "badge": "IMU",
+      "col": 4,
+      "row": 5,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.18,
+        0.86,
+        0.56,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "period": 10
+      },
+      "state": {
+        "active": true,
+        "value": "0.0deg"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_out",
+      "kind": "pin_out",
+      "label": "Tilt OUT",
+      "badge": "OUT",
+      "col": 13,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        1.0,
+        0.78,
+        0.22,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "pin_name": "OUT"
+      },
+      "state": {
+        "active": false,
+        "value": "OUT"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "if_tilt",
+      "kind": "threshold",
+      "label": "Tilt>15",
+      "badge": ">15",
+      "col": 10,
+      "row": 8,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.94,
+        0.45,
+        0.95,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "op": ">",
+        "threshold": 15.0
+      },
+      "state": {
+        "active": false,
+        "value": "<50"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "led_tilt",
+      "kind": "act_led",
+      "label": "Tilt LED",
+      "badge": "LED",
+      "col": 13,
+      "row": 8,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.1,
+        0.94,
+        0.72,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": false,
+        "value": "IDLE"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "dsp_imu",
+      "kind": "display",
+      "label": "Pitch",
+      "badge": "DSP",
+      "col": 11,
+      "row": 1,
+      "w": 2,
+      "h": 2,
+      "color": [
+        1.0,
+        0.76,
+        0.16,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "prefix": ""
+      },
+      "state": {
+        "active": false,
+        "value": "0"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Tilt IMU",
+  "badge": "IMU",
+  "color": [
+    0.18,
+    0.86,
+    0.56,
+    1.0
+  ]
+}

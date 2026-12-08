@@ -1,0 +1,18 @@
+{
+  "id": "mic_peak",
+  "name": "Mic Peak",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "I/O",
+  "archetype": "meter",
+  "badge": "MIC",
+  "color": [
+    0.96,
+    0.34,
+    0.32,
+    1.0
+  ],
+  "description": "Sound dB sensor with Clap>55 trigger gate and live dB display.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

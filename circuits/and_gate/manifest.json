@@ -1,0 +1,18 @@
+{
+  "id": "and_gate",
+  "name": "AND Gate",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Logic",
+  "archetype": "pad",
+  "badge": "AND",
+  "color": [
+    0.86,
+    0.36,
+    0.94,
+    1.0
+  ],
+  "description": "2-input coincidence gate emitting only when IN_A and IN_B coincide.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

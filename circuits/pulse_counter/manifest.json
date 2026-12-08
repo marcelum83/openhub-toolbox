@@ -1,0 +1,18 @@
+{
+  "id": "pulse_counter",
+  "name": "Pulse Counter",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Counters",
+  "archetype": "meter",
+  "badge": "CNT",
+  "color": [
+    0.2,
+    0.76,
+    1.0,
+    1.0
+  ],
+  "description": "Pulse counter with RST input, Reset button, and live readout.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

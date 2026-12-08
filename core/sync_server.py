@@ -5,6 +5,7 @@ Accepts mobile tool publications, syncs modules to disk, auto-commits to GitHub,
 import os
 import sys
 import json
+import shutil
 import subprocess
 import threading
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -15,6 +16,130 @@ if REPO_DIR not in sys.path:
     sys.path.insert(0, REPO_DIR)
 MODULES_DIR = os.path.join(REPO_DIR, "modules")
 BIN_DIR = os.path.join(REPO_DIR, "bin")
+
+
+def find_agy_binary():
+    """Locate the Antigravity CLI (`agy`) binary on this host."""
+    found = shutil.which("agy")
+    if found:
+        return found
+    for cand in (
+        os.path.expanduser("~/.local/bin/agy"),
+        "/usr/local/bin/agy",
+    ):
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
+def build_agy_command(prompt, conversation_id=None, mode="auto", timeout_s=180, agy_bin=None):
+    """Build non-interactive `agy` CLI argv for a single turn."""
+    exe = agy_bin or find_agy_binary() or "agy"
+    cmd = [exe, "-p", str(prompt), "--output-format", "json"]
+    if mode in ("auto", "accept-edits", "plan"):
+        cmd.extend(["--mode", mode])
+    if conversation_id:
+        cmd.extend(["--conversation", str(conversation_id)])
+    if timeout_s and int(timeout_s) > 0:
+        cmd.extend(["--print-timeout", f"{int(timeout_s)}s"])
+    return cmd
+
+
+def parse_agy_json_output(stdout_text, stderr_text="", returncode=0):
+    """Parse `agy --output-format json` stdout into `{ok, output, conversation_id, returncode}`."""
+    raw = (stdout_text or "").strip()
+    conv_id = None
+    out_text = raw
+    if raw:
+        try:
+            obj = json.loads(raw)
+            if isinstance(obj, dict):
+                conv_id = obj.get("conversation_id") or obj.get("conversationId") or obj.get("session_id")
+                for key in ("result", "response", "text", "output", "message"):
+                    if key in obj and obj[key] is not None:
+                        val = obj[key]
+                        out_text = val if isinstance(val, str) else json.dumps(val, indent=2)
+                        break
+        except Exception:
+            pass
+    if not out_text and stderr_text:
+        out_text = stderr_text.strip()
+    return {
+        "ok": returncode == 0,
+        "output": out_text or "(no output)",
+        "conversation_id": conv_id,
+        "returncode": int(returncode),
+    }
+
+
+def run_agy_prompt(prompt, conversation_id=None, mode="auto", cwd=None, timeout_s=180):
+    """Execute a turn against the local Antigravity CLI (`agy`)."""
+    agy_bin = find_agy_binary()
+    if not agy_bin:
+        return {
+            "ok": False,
+            "output": "Antigravity CLI (`agy`) not found on this machine.",
+            "conversation_id": conversation_id,
+            "returncode": 127,
+        }
+    work_dir = cwd if (cwd and os.path.isdir(cwd)) else REPO_DIR
+    cmd = build_agy_command(
+        prompt,
+        conversation_id=conversation_id,
+        mode=mode,
+        timeout_s=timeout_s,
+        agy_bin=agy_bin,
+    )
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=work_dir,
+            capture_output=True,
+            text=True,
+            timeout=max(15, int(timeout_s) + 15),
+        )
+        res = parse_agy_json_output(proc.stdout, proc.stderr, proc.returncode)
+        if not res.get("conversation_id") and conversation_id:
+            res["conversation_id"] = conversation_id
+        return res
+    except subprocess.TimeoutExpired:
+        return {
+            "ok": False,
+            "output": f"agy timed out after {timeout_s}s.",
+            "conversation_id": conversation_id,
+            "returncode": 124,
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "output": f"Error invoking agy: {exc}",
+            "conversation_id": conversation_id,
+            "returncode": 1,
+        }
+
+
+def run_pc_shell(command, cwd=None, timeout_s=30):
+    """Run a quick shell command on the host PC and return captured stdout/stderr."""
+    work_dir = cwd if (cwd and os.path.isdir(cwd)) else REPO_DIR
+    try:
+        proc = subprocess.run(
+            str(command),
+            shell=True,
+            cwd=work_dir,
+            capture_output=True,
+            text=True,
+            timeout=max(5, int(timeout_s)),
+        )
+        combined = (proc.stdout or "") + (("\n" + proc.stderr) if proc.stderr else "")
+        return {
+            "ok": proc.returncode == 0,
+            "output": combined.strip() or f"(exited {proc.returncode})",
+            "returncode": int(proc.returncode),
+        }
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "output": f"Command timed out after {timeout_s}s.", "returncode": 124}
+    except Exception as exc:
+        return {"ok": False, "output": f"Shell error: {exc}", "returncode": 1}
 
 LATEST_TELEMETRY = {
     "pitch": 0.0,
@@ -85,6 +210,20 @@ class OpenHubSyncHandler(SimpleHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             self.wfile.write(json.dumps(LATEST_TELEMETRY).encode('utf-8'))
+            return
+
+        # 3b. API: Antigravity CLI (`agy`) Bridge Status
+        if parsed.path == "/api/agy/status":
+            agy_bin = find_agy_binary()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "available": bool(agy_bin),
+                "binary": agy_bin,
+                "cwd": REPO_DIR,
+            }).encode('utf-8'))
             return
 
         # 4. API: Get SimpleAgent Active Layer
@@ -361,6 +500,54 @@ class OpenHubSyncHandler(SimpleHTTPRequestHandler):
 
             except Exception as e:
                 self.send_error(500, f"Error publishing module: {e}")
+                return
+
+        # 4. API: Antigravity CLI (`agy`) Remote Prompt Turn
+        if parsed.path == "/api/agy/run":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length).decode('utf-8')
+            try:
+                data = json.loads(body or "{}")
+                prompt = str(data.get("prompt", "")).strip()
+                if not prompt:
+                    self.send_error(400, "Missing prompt")
+                    return
+                res = run_agy_prompt(
+                    prompt=prompt,
+                    conversation_id=data.get("conversation_id"),
+                    mode=data.get("mode", "auto"),
+                    cwd=data.get("cwd"),
+                    timeout_s=data.get("timeout_s", 180),
+                )
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(json.dumps(res).encode('utf-8'))
+                return
+            except Exception as e:
+                self.send_error(500, f"AGY error: {e}")
+                return
+
+        # 5. API: Remote PC Shell Command
+        if parsed.path == "/api/agy/shell":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length).decode('utf-8')
+            try:
+                data = json.loads(body or "{}")
+                cmd = str(data.get("command", "")).strip()
+                if not cmd:
+                    self.send_error(400, "Missing command")
+                    return
+                res = run_pc_shell(cmd, cwd=data.get("cwd"), timeout_s=data.get("timeout_s", 30))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(json.dumps(res).encode('utf-8'))
+                return
+            except Exception as e:
+                self.send_error(500, f"Shell error: {e}")
                 return
 
         self.send_error(404, "Endpoint not found")

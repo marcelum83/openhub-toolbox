@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 14,
+  "rows": 9,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      4,
+      1,
+      1
+    ],
+    [
+      5,
+      1,
+      1
+    ],
+    [
+      4,
+      2,
+      1
+    ],
+    [
+      4,
+      3,
+      1
+    ],
+    [
+      3,
+      4,
+      1
+    ],
+    [
+      4,
+      4,
+      1
+    ],
+    [
+      5,
+      4,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "pin_in",
+      "kind": "pin_in",
+      "label": "Signal IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 4,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "IN"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "dsp_rx",
+      "kind": "display",
+      "label": "Signal",
+      "badge": "DSP",
+      "col": 6,
+      "row": 4,
+      "w": 2,
+      "h": 2,
+      "color": [
+        1.0,
+        0.76,
+        0.16,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "prefix": ""
+      },
+      "state": {
+        "active": false,
+        "value": "--"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "led_rx",
+      "kind": "act_led",
+      "label": "RX LED",
+      "badge": "LED",
+      "col": 6,
+      "row": 1,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.1,
+        0.94,
+        0.72,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": false,
+        "value": "IDLE"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Signal Readout",
+  "badge": "DSP",
+  "color": [
+    1.0,
+    0.78,
+    0.2,
+    1.0
+  ]
+}

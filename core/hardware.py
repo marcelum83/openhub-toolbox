@@ -3,8 +3,13 @@ OpenHub Hardware Abstraction Layer
 Integrates plyer and Android native services (Camera2 Torch, Sensors, Vibrator, Audio) for Pixel 7a with desktop simulation fallbacks.
 """
 import math
-import time
+import os
+import struct
+import sys
+import tempfile
 import threading
+import time
+import wave
 
 class HardwareBridge:
     def __init__(self):
@@ -16,6 +21,10 @@ class HardwareBridge:
         self._simulated_pitch_hz = 440.0 # Hz (Concert A)
         self._torch_active = False
         self._is_polling = False
+        self._tone_cache = {}
+        self._tone_dir = os.path.join(tempfile.gettempdir(), "openhub_tones")
+        self._last_tone_hz = 0.0
+        self._tone_count = 0
         
         self.plyer_accel = None
         self.plyer_compass = None
@@ -199,6 +208,95 @@ class HardwareBridge:
     def get_audio_level_db(self):
         """Simulated or native microphone ambient decibel reading."""
         return self._simulated_mic_level
+
+    def set_simulated_mic_level(self, db):
+        """Sets simulated microphone decibel level in [0.0, 120.0] for desktop/headless use."""
+        self._simulated_mic_level = max(0.0, min(120.0, float(db)))
+
+    @staticmethod
+    def _prepare_desktop_audio_env(modules=None, env=None, plat=None):
+        """Guard against Kivy 2.3.1 SDL2 PulseAudio deadlock when audio initializes after Window on Linux."""
+        mods = sys.modules if modules is None else modules
+        environ = os.environ if env is None else env
+        cur_plat = sys.platform if plat is None else plat
+        if (
+            str(cur_plat).startswith("linux")
+            and "ANDROID_ARGUMENT" not in environ
+            and "kivy.core.window" in mods
+            and "kivy.core.audio" not in mods
+        ):
+            environ.setdefault("SDL_AUDIODRIVER", "alsa")
+            return environ.get("SDL_AUDIODRIVER")
+        return environ.get("SDL_AUDIODRIVER")
+
+    def _ensure_tone_wav(self, freq_hz, duration_ms):
+        """Generate or retrieve a cached mono 16-bit 22050Hz PCM WAV file via stdlib wave/struct."""
+        freq_i = max(80, min(4000, int(round(float(freq_hz)))))
+        dur_i = max(25, min(600, int(round(float(duration_ms)))))
+        key = (freq_i, dur_i)
+        cached = self._tone_cache.get(key)
+        if cached and os.path.exists(cached[0]):
+            return cached
+
+        os.makedirs(self._tone_dir, exist_ok=True)
+        wav_path = os.path.join(self._tone_dir, f"tone_{freq_i}hz_{dur_i}ms.wav")
+        sample_rate = 22050
+        n_samples = max(1, int(sample_rate * (dur_i / 1000.0)))
+        fade = max(1, min(int(sample_rate * 0.008), n_samples // 4))
+
+        if not os.path.exists(wav_path):
+            frames = bytearray()
+            two_pi_f_sr = 2.0 * math.pi * freq_i / float(sample_rate)
+            for i in range(n_samples):
+                if i < fade:
+                    env = i / float(fade)
+                elif i >= n_samples - fade:
+                    env = (n_samples - 1 - i) / float(fade)
+                else:
+                    env = 1.0
+                phase = two_pi_f_sr * i
+                sample_val = (0.82 * math.sin(phase) + 0.18 * math.sin(2.0 * phase)) * (24000.0 * env)
+                pcm = max(-32767, min(32767, int(round(sample_val))))
+                frames.extend(struct.pack("<h", pcm))
+            with wave.open(wav_path, "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(sample_rate)
+                wf.writeframes(bytes(frames))
+
+        sound = None
+        try:
+            self._prepare_desktop_audio_env()
+            from kivy.core.audio import SoundLoader
+            sound = SoundLoader.load(wav_path)
+        except Exception:
+            sound = None
+
+        if len(self._tone_cache) >= 48:
+            oldest_key = next(iter(self._tone_cache))
+            self._tone_cache.pop(oldest_key, None)
+        self._tone_cache[key] = (wav_path, sound)
+        return wav_path, sound
+
+    def play_tone(self, freq_hz=440.0, duration_ms=110, volume=0.45):
+        """Synthesize and play a pure-Python PCM tone via Kivy SoundLoader (Android & desktop safe)."""
+        self._last_tone_hz = float(freq_hz)
+        self._tone_count += 1
+        try:
+            wav_path, sound = self._ensure_tone_wav(freq_hz, duration_ms)
+        except Exception as exc:
+            print(f"[HardwareBridge] Tone synth error: {exc}")
+            return False
+        if sound is not None:
+            try:
+                sound.volume = max(0.0, min(1.0, float(volume)))
+                if getattr(sound, "state", "stop") == "play":
+                    sound.stop()
+                sound.play()
+                return True
+            except Exception:
+                pass
+        return bool(wav_path and os.path.exists(wav_path))
 
     def get_lux(self):
         """Returns ambient light illuminance in Lux and is_simulated boolean."""

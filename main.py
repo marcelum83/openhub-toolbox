@@ -25,6 +25,20 @@ if platform != 'android':
     Config.set('graphics', 'height', '860')
     Config.set('graphics', 'resizable', '1')
 
+if platform == 'linux':
+    # Pre-initialize SDL2 audio BEFORE window_sdl2/OpenGL to avoid a Kivy 2.3.1
+    # bundled libSDL2 PulseAudio/PipeWire deadlock when SoundLoader loads lazily.
+    try:
+        from kivy.core.audio import SoundLoader
+        for _audio_cls in getattr(SoundLoader, "_classes", ()):
+            try:
+                _audio_cls.extensions()
+                break
+            except Exception:
+                pass
+    except Exception:
+        pass
+
 from kivymd.app import MDApp
 from kivy.uix.screenmanager import ScreenManager, FadeTransition
 from kivy.clock import Clock
@@ -37,6 +51,7 @@ from core.security import HostAPI
 from core.runner import ModuleLoader
 from core.updater import UpdateManager
 from ui.launcher import LauncherScreen
+from ui.pcb_lab import PCBLabScreen
 from ui.studio import ForgeStudioScreen
 from ui.agent_chat import AgentChatScreen
 from ui.module_runner import ModuleRunnerScreen
@@ -62,9 +77,13 @@ class OpenHubApp(MDApp):
         # Build Screen Manager
         self.sm = OpenHubScreenManager()
         
-        # 1. Launcher Screen (The Deck & Fast Creation Engine)
+        # 1. Launcher Screen (Apps-First Workbench)
         self.launcher_screen = LauncherScreen(self, name='launcher')
         self.sm.add_widget(self.launcher_screen)
+
+        # 1b. Dedicated Wireworld+ PCB Lab Screen
+        self.pcb_lab_screen = PCBLabScreen(self, name='pcb_lab')
+        self.sm.add_widget(self.pcb_lab_screen)
 
         # 2. Conversational Agent Screen (Local Ollama & Gemini)
         self.agent_screen = AgentChatScreen(self, name='agent')
@@ -77,9 +96,6 @@ class OpenHubApp(MDApp):
         # 4. Active Module Runner Screen
         self.runner_screen = ModuleRunnerScreen(self, name='runner')
         self.sm.add_widget(self.runner_screen)
-
-        # Initial module scan
-        Clock.schedule_once(lambda dt: self.refresh_modules(), 0.1)
 
         return self.sm
 
@@ -112,7 +128,8 @@ class OpenHubApp(MDApp):
             return
         if not hasattr(self, 'hardware') or not self.hardware:
             return
-        host = getattr(self.updater, 'server_host', '10.145.112.29:8080').split(':')[0]
+        from core.config import DEFAULT_SERVER_HOST
+        host = getattr(self.updater, 'server_host', DEFAULT_SERVER_HOST).split(':')[0]
         if not host:
             return
 
@@ -153,9 +170,19 @@ class OpenHubApp(MDApp):
             pass
 
     def refresh_modules(self):
-        """Scans the modules directory and refreshes both scratch and permanent shelves."""
+        """Scans `modules/` for Apps Home and `circuits/` + opt-in `PCB_PINS` apps for PCB Lab."""
+        from core.module_manager import extract_python_pcb_pins
         permanent, scratch = self.module_mgr.scan()
         self.launcher_screen.update_all_modules(permanent, scratch)
+
+        if hasattr(self, 'pcb_lab_screen') and self.pcb_lab_screen:
+            circuits = self.module_mgr.scan_circuits()
+            seen = {d.id for d in circuits}
+            for d in permanent:
+                if d.id not in seen and extract_python_pcb_pins(d.entrypoint):
+                    circuits.append(d)
+                    seen.add(d.id)
+            self.pcb_lab_screen.update_all_modules(circuits, [])
 
     def launch_module(self, descriptor):
         """Loads and executes a dynamic module inside the host runner screen."""
@@ -166,7 +193,12 @@ class OpenHubApp(MDApp):
                 hardware_bridge=self.hardware,
                 storage_root=os.path.dirname(os.path.abspath(__file__))
             )
-            widget = ModuleLoader.load_module_widget(descriptor, host_api)
+            widget = ModuleLoader.load_module_widget(
+                descriptor,
+                host_api,
+                safe=True,
+                on_fix_callback=lambda *_: self.runner_screen.open_in_forge(None),
+            )
             self.runner_screen.set_module(descriptor, widget)
             self.sm.current = 'runner'
         except Exception as e:
@@ -183,6 +215,9 @@ class OpenHubApp(MDApp):
     def on_pause(self):
         """Handle Android home button / app switch to background."""
         self._telemetry_enabled = False
+        for scr in (getattr(self, 'launcher_screen', None), getattr(self, 'pcb_lab_screen', None)):
+            if scr and getattr(scr, 'deck_controller', None):
+                scr.deck_controller.stop_clock()
         if hasattr(self, 'hardware') and self.hardware:
             self.hardware.stop_sensors()
         return True
@@ -190,8 +225,23 @@ class OpenHubApp(MDApp):
     def on_resume(self):
         """Handle Android app coming back to foreground."""
         self._telemetry_enabled = True
+        if getattr(self, 'sm', None) and self.sm.current == 'pcb_lab':
+            if hasattr(self, 'pcb_lab_screen') and getattr(self.pcb_lab_screen, 'deck_controller', None):
+                self.pcb_lab_screen.deck_controller.start_clock()
         if hasattr(self, 'hardware') and self.hardware:
             self.hardware.start_sensors()
+
+    def on_stop(self):
+        """Stop background clocks/sensors cleanly and flush any pending circuit save."""
+        self._telemetry_enabled = False
+        for scr in (getattr(self, 'launcher_screen', None), getattr(self, 'pcb_lab_screen', None)):
+            if scr and getattr(scr, 'deck_controller', None):
+                dc = scr.deck_controller
+                dc.stop_clock()
+                if getattr(dc, '_save_ev', None) is not None:
+                    dc.save_now()
+        if hasattr(self, 'hardware') and self.hardware:
+            self.hardware.stop_sensors()
 
 
 if __name__ == '__main__':

@@ -1,0 +1,18 @@
+{
+  "id": "gated_stopwatch",
+  "name": "Stopwatch",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Machines",
+  "archetype": "switch",
+  "badge": "TIM",
+  "color": [
+    0.16,
+    0.68,
+    0.98,
+    1.0
+  ],
+  "description": "Gated Run/Stop clock feeding nested Pulse Counter with Reset key.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

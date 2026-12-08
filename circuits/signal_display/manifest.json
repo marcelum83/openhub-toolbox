@@ -1,0 +1,18 @@
+{
+  "id": "signal_display",
+  "name": "Signal Readout",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "I/O",
+  "archetype": "meter",
+  "badge": "DSP",
+  "color": [
+    1.0,
+    0.78,
+    0.2,
+    1.0
+  ],
+  "description": "Digital bus readout display and RX activity LED.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

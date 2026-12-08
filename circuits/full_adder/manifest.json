@@ -1,0 +1,18 @@
+{
+  "id": "full_adder",
+  "name": "Full Adder",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Machines",
+  "archetype": "pad",
+  "badge": "FADD",
+  "color": [
+    0.56,
+    0.5,
+    1.0,
+    1.0
+  ],
+  "description": "3-level fractal Full Adder nesting two Half Adders and Cin sync.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

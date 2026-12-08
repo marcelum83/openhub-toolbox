@@ -1,0 +1,18 @@
+{
+  "id": "lux_sensor",
+  "name": "Lux Sensor",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "I/O",
+  "archetype": "meter",
+  "badge": "LUX",
+  "color": [
+    0.98,
+    0.62,
+    0.16,
+    1.0
+  ],
+  "description": "Ambient light sensor chip with Dark<100 threshold LED and readout.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

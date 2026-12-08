@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 16,
+  "rows": 9,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      3,
+      4,
+      1
+    ],
+    [
+      4,
+      4,
+      1
+    ],
+    [
+      7,
+      4,
+      1
+    ],
+    [
+      8,
+      4,
+      1
+    ],
+    [
+      11,
+      4,
+      1
+    ],
+    [
+      12,
+      4,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "pin_in",
+      "kind": "pin_in",
+      "label": "Enable IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 4,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "EN"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "sw_en",
+      "kind": "switch",
+      "label": "Run/Stop",
+      "badge": "SW",
+      "col": 5,
+      "row": 4,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.78,
+        0.45,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": true,
+        "value": "ON"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "clk_main",
+      "kind": "clock",
+      "label": "Clock 11t",
+      "badge": "CLK11",
+      "col": 9,
+      "row": 4,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.98,
+        0.72,
+        0.2,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "EN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "period": 11
+      },
+      "state": {
+        "active": true,
+        "value": "11t"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_out",
+      "kind": "pin_out",
+      "label": "Clk OUT",
+      "badge": "OUT",
+      "col": 13,
+      "row": 4,
+      "w": 2,
+      "h": 1,
+      "color": [
+        1.0,
+        0.78,
+        0.22,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "pin_name": "OUT"
+      },
+      "state": {
+        "active": false,
+        "value": "OUT"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Pulse Clock",
+  "badge": "CLK",
+  "color": [
+    0.98,
+    0.72,
+    0.2,
+    1.0
+  ]
+}

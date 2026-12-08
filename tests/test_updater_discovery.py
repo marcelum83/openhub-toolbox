@@ -15,6 +15,7 @@ if ROOT_DIR not in sys.path:
 from kivy.clock import Clock
 
 from core.discovery import _probe_http_server
+from core.security import HostAPI
 from core.updater import UpdateManager
 
 
@@ -86,6 +87,13 @@ class TestUpdaterAndDiscovery(unittest.TestCase):
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+    def test_host_api_storage_root_and_server_host_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            host = HostAPI(module_id="test_mod", storage_root=tmpdir)
+            self.assertEqual(host.storage_root, os.path.abspath(tmpdir))
+            host.save_server_host("10.89.202.99:8080")
+            self.assertEqual(host.get_server_host(), "10.89.202.99:8080")
 
 
 if __name__ == "__main__":

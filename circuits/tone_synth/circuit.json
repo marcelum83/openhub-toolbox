@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 14,
+  "rows": 10,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      3,
+      2,
+      1
+    ],
+    [
+      4,
+      2,
+      1
+    ],
+    [
+      4,
+      3,
+      1
+    ],
+    [
+      5,
+      4,
+      1
+    ],
+    [
+      8,
+      4,
+      1
+    ],
+    [
+      9,
+      4,
+      1
+    ],
+    [
+      10,
+      4,
+      1
+    ],
+    [
+      3,
+      5,
+      1
+    ],
+    [
+      4,
+      5,
+      1
+    ],
+    [
+      7,
+      6,
+      1
+    ],
+    [
+      7,
+      7,
+      1
+    ],
+    [
+      3,
+      8,
+      1
+    ],
+    [
+      4,
+      8,
+      1
+    ],
+    [
+      5,
+      8,
+      1
+    ],
+    [
+      6,
+      8,
+      1
+    ],
+    [
+      7,
+      8,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "pin_in",
+      "kind": "pin_in",
+      "label": "Trig IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 5,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "IN"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "btn_play",
+      "kind": "button",
+      "label": "Play Note",
+      "badge": "BTN",
+      "col": 1,
+      "row": 2,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.02,
+        0.71,
+        0.83,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {},
+      "state": {
+        "active": false,
+        "value": "TAP"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_freq",
+      "kind": "pin_in",
+      "label": "Freq CV",
+      "badge": "IN",
+      "col": 1,
+      "row": 8,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "FREQ"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "hw_tone",
+      "kind": "act_tone",
+      "label": "Tone Synth",
+      "badge": "SND",
+      "col": 6,
+      "row": 4,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.24,
+        0.86,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "FREQ",
+          "side": "N",
+          "offset": 1,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "freq_hz": 440.0,
+        "ms": 110,
+        "scale": "pentatonic"
+      },
+      "state": {
+        "active": false,
+        "value": "440Hz"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_out",
+      "kind": "pin_out",
+      "label": "Thru OUT",
+      "badge": "OUT",
+      "col": 11,
+      "row": 4,
+      "w": 2,
+      "h": 1,
+      "color": [
+        1.0,
+        0.78,
+        0.22,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "pin_name": "OUT"
+      },
+      "state": {
+        "active": false,
+        "value": "OUT"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Tone Synth",
+  "badge": "SND",
+  "color": [
+    0.24,
+    0.86,
+    1.0,
+    1.0
+  ]
+}

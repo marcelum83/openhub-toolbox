@@ -1,0 +1,18 @@
+{
+  "id": "shift_register",
+  "name": "4-Bit Shift",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Machines",
+  "archetype": "meter",
+  "badge": "SHF4",
+  "color": [
+    0.96,
+    0.56,
+    0.22,
+    1.0
+  ],
+  "description": "4-bit serial shift register with Push 1 / Push 0 keys and carry OUT.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

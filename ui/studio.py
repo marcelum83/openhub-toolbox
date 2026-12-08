@@ -3,12 +3,16 @@ OpenHub Forge Studio Screen
 Scaled with dp/sp for high-DPI Android touch editing.
 """
 import ast
+import json
+import os
 from kivy.metrics import dp, sp
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 from kivy.uix.label import Label
+from kivy.uix.popup import Popup
 from kivy.graphics import Color, Rectangle
 from kivy.clock import Clock
 from ui.themes import ColorSystem
@@ -147,6 +151,30 @@ class ForgeStudioScreen(Screen):
         )
         btn_new.bind(on_release=self.new_scratch_file)
         toolbar.add_widget(btn_new)
+
+        btn_import = Button(
+            text="📂 .PY",
+            size_hint_x=0.35,
+            background_normal="",
+            background_color=(0.12, 0.24, 0.34, 1.0),
+            color=(0.30, 0.92, 1.0, 1.0),
+            bold=True,
+            font_size="13sp"
+        )
+        btn_import.bind(on_release=self.prompt_import_python)
+        toolbar.add_widget(btn_import)
+
+        btn_paste = Button(
+            text="📋 PASTE",
+            size_hint_x=0.38,
+            background_normal="",
+            background_color=(0.18, 0.16, 0.32, 1.0),
+            color=(0.82, 0.72, 1.0, 1.0),
+            bold=True,
+            font_size="12sp"
+        )
+        btn_paste.bind(on_release=self.paste_from_clipboard)
+        toolbar.add_widget(btn_paste)
         root.add_widget(toolbar)
 
         # 3. Touch Code Editor
@@ -227,15 +255,185 @@ class ForgeStudioScreen(Screen):
         self.lbl_editor_title.text = "⚡ FORGE STUDIO (NEW)"
         self.lbl_status.text = "New scratch draft initialized."
 
+    def paste_from_clipboard(self, *_args):
+        """Paste Python code from clipboard (stripping markdown fences) into a fresh Python buffer."""
+        try:
+            from kivy.core.clipboard import Clipboard
+            from core.module_manager import strip_markdown_code_fences
+            raw = Clipboard.paste() or ""
+            code = strip_markdown_code_fences(raw)
+            if not code:
+                self.lbl_status.text = "Clipboard is empty."
+                return
+            self.active_descriptor = None
+            self.code_editor.text = code
+            self.lbl_editor_title.text = "📋 PASTED PYTHON"
+            self.lbl_status.text = "Pasted from clipboard — tap ▶ RUN LIVE or 💾 SAVE"
+        except Exception as exc:
+            self.lbl_status.text = f"❌ Paste error: {exc}"
+
+    @staticmethod
+    def _detect_code_format(code):
+        """Return 'json' if code is a JSON object/array, else 'python'."""
+        stripped = (code or "").strip()
+        if stripped.startswith(("{", "[")):
+            try:
+                parsed = json.loads(stripped)
+                if isinstance(parsed, (dict, list)):
+                    return "json"
+            except Exception:
+                pass
+        return "python"
+
+    def _save_editor_code(self, code, default_prompt="custom_tool"):
+        """
+        Persist editor content safely without overwriting a `.json` PCB module
+        with Python code (or vice versa).
+        """
+        fmt = self._detect_code_format(code)
+        active = self.active_descriptor
+        active_is_json = bool(active and str(getattr(active, "entrypoint", "")).lower().endswith(".json"))
+
+        if active and ((fmt == "json") == active_is_json):
+            self.app_manager.module_mgr.save_code(active, code)
+            return active, f"✅ Saved '{active.name}'"
+
+        if fmt == "python":
+            from core.module_manager import infer_python_module_meta
+            inferred_name, _, _ = infer_python_module_meta(code, fallback_name=default_prompt)
+            self.active_descriptor = self.app_manager.module_mgr.create_scratch(
+                code, prompt=inferred_name or default_prompt, extension=".py"
+            )
+            self.lbl_editor_title.text = f"✏️ {self.active_descriptor.name}"
+            if active_is_json:
+                return self.active_descriptor, f"✅ Saved Python as '{self.active_descriptor.name}' (.py)"
+            return self.active_descriptor, f"✅ Created '{self.active_descriptor.name}' in Scratch"
+
+        # JSON content with no active JSON descriptor
+        self.active_descriptor = self.app_manager.module_mgr.create_scratch(
+            code, prompt=default_prompt, extension=".json"
+        )
+        self.lbl_editor_title.text = f"✏️ {self.active_descriptor.name}"
+        return self.active_descriptor, f"✅ Created '{self.active_descriptor.name}' (.json)"
+
     def save_current_file(self, instance):
         code = self.code_editor.text
-        if self.active_descriptor:
-            self.app_manager.module_mgr.save_code(self.active_descriptor, code)
-            self.lbl_status.text = f"✅ Saved '{self.active_descriptor.name}'"
-        else:
-            self.active_descriptor = self.app_manager.module_mgr.create_scratch(code, prompt="custom_tool")
-            self.lbl_status.text = f"✅ Created '{self.active_descriptor.name}' in Scratch"
+        _, msg = self._save_editor_code(code, default_prompt="custom_tool")
+        self.lbl_status.text = msg
         Clock.schedule_once(lambda dt: self.app_manager.refresh_modules(), 0)
+
+    def prompt_import_python(self, *_args):
+        """Open a quick importer for standalone `.py` OpenHubModule files."""
+        content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(12))
+        content.add_widget(Label(
+            text="Import Python OpenHubModule (.py):",
+            font_size="14sp",
+            bold=True,
+            size_hint_y=None,
+            height=dp(26),
+            halign="left",
+            valign="middle",
+        ))
+
+        path_in = TextInput(
+            hint_text="/path/to/my_module.py",
+            multiline=False,
+            font_size="13sp",
+            size_hint_y=None,
+            height=dp(40),
+        )
+        content.add_widget(path_in)
+
+        popup = Popup(title="Import Python Module (.py)", content=content, size_hint=(0.92, 0.72))
+
+        def _load_into_editor(file_path):
+            try:
+                with open(os.path.expanduser(file_path.strip()), "r", encoding="utf-8") as f:
+                    src = f.read()
+                ast.parse(src)
+                self.active_descriptor = None
+                self.code_editor.text = src
+                self.lbl_editor_title.text = f"🐍 {os.path.basename(file_path)}"
+                self.lbl_status.text = f"Loaded {os.path.basename(file_path)} — tap RUN LIVE or SAVE"
+                popup.dismiss()
+            except Exception as exc:
+                self.lbl_status.text = f"❌ Import error: {exc}"
+
+        def _install_and_run(file_path):
+            try:
+                desc = self.app_manager.module_mgr.import_python_file(file_path.strip())
+                self.active_descriptor = desc
+                self.code_editor.text = self.app_manager.module_mgr.read_code(desc)
+                self.lbl_editor_title.text = f"🐍 {desc.name}"
+                self.lbl_status.text = f"✅ Installed '{desc.name}'"
+                popup.dismiss()
+                Clock.schedule_once(lambda dt: self.app_manager.refresh_modules(), 0)
+                Clock.schedule_once(lambda dt, d=desc: self.app_manager.launch_module(d), 0.05)
+            except Exception as exc:
+                self.lbl_status.text = f"❌ Import error: {exc}"
+
+        btn_row = BoxLayout(orientation="horizontal", spacing=dp(8), size_hint_y=None, height=dp(42))
+        btn_load = Button(
+            text="LOAD IN EDITOR",
+            background_normal="",
+            background_color=ColorSystem.SURFACE_HOVER,
+            bold=True,
+            font_size="12sp",
+        )
+        btn_load.bind(on_release=lambda *_: _load_into_editor(path_in.text) if path_in.text.strip() else None)
+        btn_install = Button(
+            text="INSTALL & RUN",
+            background_normal="",
+            background_color=ColorSystem.SUCCESS,
+            bold=True,
+            font_size="12sp",
+        )
+        btn_install.bind(on_release=lambda *_: _install_and_run(path_in.text) if path_in.text.strip() else None)
+        btn_row.add_widget(btn_load)
+        btn_row.add_widget(btn_install)
+        content.add_widget(btn_row)
+
+        input_files = []
+        if hasattr(self.app_manager.module_mgr, "list_input_python_files"):
+            input_files = self.app_manager.module_mgr.list_input_python_files()
+
+        if input_files:
+            content.add_widget(Label(
+                text="Found in input/ folder:",
+                font_size="12sp",
+                color=ColorSystem.TEXT_MUTED,
+                size_hint_y=None,
+                height=dp(22),
+            ))
+            sv = ScrollView(size_hint=(1, 1))
+            lst = BoxLayout(orientation="vertical", spacing=dp(6), size_hint_y=None)
+            lst.bind(minimum_height=lst.setter("height"))
+            for fp in input_files:
+                row = BoxLayout(orientation="horizontal", spacing=dp(6), size_hint_y=None, height=dp(38))
+                b_pick = Button(
+                    text=os.path.basename(fp),
+                    background_normal="",
+                    background_color=(0.14, 0.16, 0.24, 1.0),
+                    font_size="12sp",
+                )
+                b_pick.bind(on_release=lambda *_a, p=fp: _install_and_run(p))
+                b_ed = Button(
+                    text="EDIT",
+                    size_hint_x=None,
+                    width=dp(64),
+                    background_normal="",
+                    background_color=ColorSystem.SURFACE_HOVER,
+                    font_size="11sp",
+                    bold=True,
+                )
+                b_ed.bind(on_release=lambda *_a, p=fp: _load_into_editor(p))
+                row.add_widget(b_pick)
+                row.add_widget(b_ed)
+                lst.add_widget(row)
+            sv.add_widget(lst)
+            content.add_widget(sv)
+
+        popup.open()
 
     def ask_forge_to_mutate(self, instance):
         instruction = self.prompt_input.text.strip()
@@ -262,16 +460,22 @@ class ForgeStudioScreen(Screen):
 
     def run_code_live(self, instance):
         code = self.code_editor.text
-        try:
-            ast.parse(code)
-        except SyntaxError as e:
-            self.lbl_status.text = f"Syntax Error: {e}"
-            return
-
-        if not self.active_descriptor:
-            self.active_descriptor = self.app_manager.module_mgr.create_scratch(code, prompt="live_preview")
+        fmt = self._detect_code_format(code)
+        if fmt == "json":
+            try:
+                json.loads(code)
+            except Exception as e:
+                self.lbl_status.text = f"JSON Error: {e}"
+                return
         else:
-            self.app_manager.module_mgr.save_code(self.active_descriptor, code)
+            try:
+                ast.parse(code)
+            except SyntaxError as e:
+                self.lbl_status.text = f"Syntax Error: {e}"
+                return
+
+        desc, msg = self._save_editor_code(code, default_prompt="live_preview")
+        self.lbl_status.text = msg
 
         Clock.schedule_once(lambda dt: self.app_manager.refresh_modules(), 0)
-        Clock.schedule_once(lambda dt, d=self.active_descriptor: self.app_manager.launch_module(d), 0.05)
+        Clock.schedule_once(lambda dt, d=desc: self.app_manager.launch_module(d), 0.05)

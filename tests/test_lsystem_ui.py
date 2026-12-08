@@ -76,24 +76,40 @@ def _start_mock_server():
 
 class TestLSystemUI(unittest.TestCase):
     def test_scanner_and_loader_support_json_seed_module(self):
-        scanner = ModuleScanner(os.path.join(ROOT_DIR, "modules"))
-        permanent, _ = scanner.scan_all()
-        van_desc = next((m for m in permanent if m.id == "van_microgrid"), None)
-        self.assertIsNotNone(van_desc, "van_microgrid should be discovered by ModuleScanner")
-        self.assertTrue(van_desc.entrypoint.endswith("seed.json"))
+        with tempfile.TemporaryDirectory() as tmp:
+            mod_dir = os.path.join(tmp, "van_microgrid")
+            os.makedirs(mod_dir, exist_ok=True)
+            with open(os.path.join(mod_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump({"id": "van_microgrid", "name": "Van Micro-Grid", "category": "Field", "entrypoint": "seed.json"}, f)
+            with open(os.path.join(mod_dir, "seed.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "node_type": "module_container",
+                    "title": "Van Micro-Grid",
+                    "force_sim": True,
+                    "children": [
+                        {"node_type": "sensor_readout", "label": "House Batt", "data_endpoint": "/batt", "unit": "V", "sim_value": 12.8},
+                        {"node_type": "actuator_toggle", "label": "Pump", "control_endpoint": "/pump"},
+                    ],
+                }, f)
 
-        host_api = HostAPI(module_id=van_desc.id, storage_root=ROOT_DIR)
-        widget = ModuleLoader.load_module_widget(van_desc, host_api)
-        self.assertIsInstance(widget, LSystemRootWidget)
-        self.assertIs(widget.host_api, host_api)
-        self.assertGreater(len(widget.tree_host.children), 0)
+            scanner = ModuleScanner(tmp)
+            permanent, _ = scanner.scan_all()
+            van_desc = next((m for m in permanent if m.id == "van_microgrid"), None)
+            self.assertIsNotNone(van_desc, "van_microgrid should be discovered by ModuleScanner")
+            self.assertTrue(van_desc.entrypoint.endswith("seed.json"))
 
-        # Lifecycle start/stop must clean up scheduled events
-        widget.on_resume()
-        self.assertGreater(len(widget.ctx._scheduled_events), 0)
-        widget.on_pause()
-        self.assertEqual(len(widget.ctx._scheduled_events), 0)
-        self.assertFalse(widget.ctx._alive)
+            host_api = HostAPI(module_id=van_desc.id, storage_root=ROOT_DIR)
+            widget = ModuleLoader.load_module_widget(van_desc, host_api)
+            self.assertIsInstance(widget, LSystemRootWidget)
+            self.assertIs(widget.host_api, host_api)
+            self.assertGreater(len(widget.tree_host.children), 0)
+
+            # Lifecycle start/stop must clean up scheduled events
+            widget.on_resume()
+            self.assertGreater(len(widget.ctx._scheduled_events), 0)
+            widget.on_pause()
+            self.assertEqual(len(widget.ctx._scheduled_events), 0)
+            self.assertFalse(widget.ctx._alive)
 
     def test_unknown_node_type_and_max_depth_guards(self):
         ctx = LSystemContext(force_sim=True)
@@ -387,14 +403,29 @@ class TestLSystemUI(unittest.TestCase):
             server.server_close()
 
     def test_greenhouse_loop_seed_module_loads(self):
-        scanner = ModuleScanner(os.path.join(ROOT_DIR, "modules"))
-        permanent, _ = scanner.scan_all()
-        gh_desc = next((m for m in permanent if m.id == "greenhouse_loop"), None)
-        self.assertIsNotNone(gh_desc)
-        host_api = HostAPI(module_id=gh_desc.id, storage_root=ROOT_DIR)
-        widget = ModuleLoader.load_module_widget(gh_desc, host_api)
-        self.assertIsInstance(widget, LSystemRootWidget)
-        widget.on_pause()
+        with tempfile.TemporaryDirectory() as tmp:
+            mod_dir = os.path.join(tmp, "greenhouse_loop")
+            os.makedirs(mod_dir, exist_ok=True)
+            with open(os.path.join(mod_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump({"id": "greenhouse_loop", "name": "Greenhouse Loop", "category": "Field", "entrypoint": "seed.json"}, f)
+            with open(os.path.join(mod_dir, "seed.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "node_type": "module_container",
+                    "title": "Greenhouse Loop",
+                    "force_sim": True,
+                    "children": [
+                        {"node_type": "homeostasis_rule", "id": "vent", "label": "Vent", "sensor_endpoint": "/temp", "operator": ">", "threshold": 28.0, "target_endpoint": "/fan"}
+                    ],
+                }, f)
+
+            scanner = ModuleScanner(tmp)
+            permanent, _ = scanner.scan_all()
+            gh_desc = next((m for m in permanent if m.id == "greenhouse_loop"), None)
+            self.assertIsNotNone(gh_desc)
+            host_api = HostAPI(module_id=gh_desc.id, storage_root=ROOT_DIR)
+            widget = ModuleLoader.load_module_widget(gh_desc, host_api)
+            self.assertIsInstance(widget, LSystemRootWidget)
+            widget.on_pause()
 
     def test_parametric_lsystem_expand_seed_rules_and_repeat(self):
         seed = {
@@ -460,17 +491,53 @@ class TestLSystemUI(unittest.TestCase):
             self.assertEqual(len(found), 1)
             self.assertTrue(any(n["seed_url"] == f"http://127.0.0.1:{port}/seed.json" for n in found[0]))
 
-            scanner = ModuleScanner(os.path.join(ROOT_DIR, "modules"))
-            permanent, _ = scanner.scan_all()
-            dock_desc = next((m for m in permanent if m.id == "edge_dock"), None)
-            self.assertIsNotNone(dock_desc)
-            host_api = HostAPI(module_id=dock_desc.id, storage_root=ROOT_DIR)
-            widget = ModuleLoader.load_module_widget(dock_desc, host_api)
-            self.assertIsInstance(widget, LSystemRootWidget)
-            widget.on_pause()
+            with tempfile.TemporaryDirectory() as tmp:
+                mod_dir = os.path.join(tmp, "edge_dock")
+                os.makedirs(mod_dir, exist_ok=True)
+                with open(os.path.join(mod_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                    json.dump({"id": "edge_dock", "name": "Edge Dock", "category": "Field", "entrypoint": "seed.json"}, f)
+                with open(os.path.join(mod_dir, "seed.json"), "w", encoding="utf-8") as f:
+                    json.dump({
+                        "node_type": "module_container",
+                        "title": "Edge Dock",
+                        "force_sim": True,
+                        "children": [{"node_type": "edge_dock", "title": "LAN Nodes"}],
+                    }, f)
+
+                scanner = ModuleScanner(tmp)
+                permanent, _ = scanner.scan_all()
+                dock_desc = next((m for m in permanent if m.id == "edge_dock"), None)
+                self.assertIsNotNone(dock_desc)
+                host_api = HostAPI(module_id=dock_desc.id, storage_root=ROOT_DIR)
+                widget = ModuleLoader.load_module_widget(dock_desc, host_api)
+                self.assertIsInstance(widget, LSystemRootWidget)
+                widget.on_pause()
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_module_embed_loads_real_python_module_and_guards_cycles(self):
+        seed = {
+            "node_type": "module_container",
+            "title": "Composite Deck",
+            "children": [
+                {
+                    "node_type": "module_embed",
+                    "module_id": "copper_loop",
+                    "title": "Embedded Copper Loop",
+                    "height": 220,
+                }
+            ],
+        }
+        root = LSystemRootWidget(seed_data=seed)
+        root.on_resume()
+        self.assertEqual(len(root.ctx._embedded_widgets), 1)
+        root.on_pause()
+
+        # Cycle guard prevents self-embedding loop
+        ctx = LSystemContext(visited_module_ids={"copper_loop"})
+        cycled = grow_ui_from_seed({"node_type": "module_embed", "module_id": "copper_loop"}, ctx=ctx)
+        self.assertIn("Cycle prevented", cycled.children[0].text)
 
 
 if __name__ == "__main__":

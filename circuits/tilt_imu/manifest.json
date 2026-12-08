@@ -1,0 +1,18 @@
+{
+  "id": "tilt_imu",
+  "name": "Tilt IMU",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "I/O",
+  "archetype": "meter",
+  "badge": "IMU",
+  "color": [
+    0.18,
+    0.86,
+    0.56,
+    1.0
+  ],
+  "description": "Accelerometer pitch sensor chip with Tilt>15 threshold LED.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

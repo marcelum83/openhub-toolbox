@@ -1,0 +1,18 @@
+{
+  "id": "poly_die",
+  "name": "Poly Die D20",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Machines",
+  "archetype": "pad",
+  "badge": "D20",
+  "color": [
+    0.84,
+    0.34,
+    0.98,
+    1.0
+  ],
+  "description": "True-random D20 polyhedral roller with Roll IN, d20 display, and haptic buzz.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "copper_diode",
+  "name": "Copper Diode",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Basics",
+  "archetype": "pad",
+  "badge": "DIO",
+  "color": [
+    0.94,
+    0.6,
+    0.18,
+    1.0
+  ],
+  "description": "Pure 7-cell Wireworld 1-way diode passing W->E and blocking reverse.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

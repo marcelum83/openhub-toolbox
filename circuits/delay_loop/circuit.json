@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 14,
+  "rows": 11,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      4,
+      2,
+      1
+    ],
+    [
+      5,
+      2,
+      1
+    ],
+    [
+      6,
+      2,
+      1
+    ],
+    [
+      7,
+      2,
+      1
+    ],
+    [
+      8,
+      2,
+      1
+    ],
+    [
+      9,
+      2,
+      1
+    ],
+    [
+      10,
+      2,
+      1
+    ],
+    [
+      3,
+      3,
+      1
+    ],
+    [
+      3,
+      4,
+      1
+    ],
+    [
+      4,
+      5,
+      1
+    ],
+    [
+      5,
+      5,
+      1
+    ],
+    [
+      6,
+      5,
+      1
+    ],
+    [
+      7,
+      5,
+      1
+    ],
+    [
+      8,
+      5,
+      1
+    ],
+    [
+      9,
+      5,
+      1
+    ],
+    [
+      10,
+      5,
+      1
+    ],
+    [
+      11,
+      6,
+      1
+    ],
+    [
+      11,
+      7,
+      1
+    ],
+    [
+      3,
+      8,
+      1
+    ],
+    [
+      4,
+      8,
+      1
+    ],
+    [
+      5,
+      8,
+      1
+    ],
+    [
+      6,
+      8,
+      1
+    ],
+    [
+      7,
+      8,
+      1
+    ],
+    [
+      8,
+      8,
+      1
+    ],
+    [
+      9,
+      8,
+      1
+    ],
+    [
+      10,
+      8,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "pin_in",
+      "kind": "pin_in",
+      "label": "Coil IN",
+      "badge": "IN",
+      "col": 1,
+      "row": 8,
+      "w": 2,
+      "h": 1,
+      "color": [
+        0.15,
+        0.9,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "pin_name": "IN"
+      },
+      "state": {
+        "active": false,
+        "value": "IN"
+      },
+      "locked": false
+    },
+    {
+      "tile_id": "pin_out",
+      "kind": "pin_out",
+      "label": "Coil OUT",
+      "badge": "OUT",
+      "col": 11,
+      "row": 2,
+      "w": 2,
+      "h": 1,
+      "color": [
+        1.0,
+        0.78,
+        0.22,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "pin_name": "OUT"
+      },
+      "state": {
+        "active": false,
+        "value": "OUT"
+      },
+      "locked": false
+    }
+  ],
+  "name": "Delay Coil",
+  "badge": "DLY",
+  "color": [
+    0.26,
+    0.64,
+    0.98,
+    1.0
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "binary_counter",
+  "name": "4-Bit Ripple",
+  "version": "1.0.0",
+  "author": "openhub",
+  "category": "Counters",
+  "archetype": "meter",
+  "badge": "BIN4",
+  "color": [
+    0.98,
+    0.74,
+    0.18,
+    1.0
+  ],
+  "description": "4-stage binary ripple counter composed of nested DIV2 bit chips.",
+  "entrypoint": "circuit.json",
+  "trust_level": "trusted"
+}

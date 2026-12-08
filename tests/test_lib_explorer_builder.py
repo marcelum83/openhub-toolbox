@@ -1,4 +1,4 @@
-"""Tests for the extended Python Library Explorer & Visual Kivy/L-System Studio."""
+"""Tests for OpenHub's codegen, AST extraction, and L-system seed generation."""
 import ast
 import json
 import os
@@ -10,47 +10,17 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-from core.lsystem_ui import grow_ui_from_seed
-from core.runner import ModuleLoader
-from core.scanner import ModuleScanner
-from core.security import HostAPI
-from modules.lib_explorer.main import (
+from core.codegen import (
     WIDGET_CATALOG,
+    extract_nodes_from_python,
     extract_nodes_from_seed,
     generate_lsystem_seed_data,
     generate_python_module_code,
 )
+from core.lsystem_ui import grow_ui_from_seed
 
 
 class TestLibExplorerBuilder(unittest.TestCase):
-    def test_module_loads_and_switches_modes(self):
-        scanner = ModuleScanner(os.path.join(ROOT_DIR, "modules"))
-        permanent, _ = scanner.scan_all()
-        desc = next((m for m in permanent if m.id == "lib_explorer"), None)
-        self.assertIsNotNone(desc)
-
-        host = HostAPI(module_id=desc.id, storage_root=ROOT_DIR)
-        mod = ModuleLoader.load_module_widget(desc, host)
-        self.assertEqual(mod.mode, "inspect")
-        mod.inspect_module("kivy.uix.button")
-        self.assertIn("Button", mod.lbl_details.text)
-
-        mod.set_mode("builder")
-        self.assertEqual(mod.mode, "builder")
-        self.assertGreaterEqual(len(mod.nodes), 2)
-
-        # Add node with custom script and run in live test mode
-        btn_node = mod.add_node_from_spec(WIDGET_CATALOG[0])
-        btn_node["label"] = "Pulse"
-        btn_node["script"] = 'state["ran"] = True\nlog("Executed Pulse!")'
-        mod._toggle_test_mode()
-        self.assertTrue(mod.test_mode)
-
-        live_btn = mod.canvas_list.children[0]
-        live_btn.dispatch("on_release")
-        self.assertTrue(mod.runtime_state.get("ran"))
-        self.assertEqual(mod.lbl_console.text, "Executed Pulse!")
-
     def test_generate_python_module_code_is_valid_and_runnable(self):
         nodes = [
             {
@@ -82,6 +52,7 @@ class TestLibExplorerBuilder(unittest.TestCase):
         self.assertTrue(inst.state["pump"])
         self.assertEqual(inst.state["dim"], 75)
         self.assertEqual(inst.lbl_log.text, "pump=True")
+        self.assertGreaterEqual(len(WIDGET_CATALOG), 8)
 
     def test_generate_lsystem_seed_grows_cleanly(self):
         nodes = [
@@ -97,27 +68,39 @@ class TestLibExplorerBuilder(unittest.TestCase):
         self.assertIsNotNone(widget)
         self.assertGreaterEqual(len(widget.children), 4)
 
-    def test_extract_nodes_from_existing_seed_and_reorder(self):
-        seed_path = os.path.join(ROOT_DIR, "modules", "van_microgrid", "seed.json")
-        with open(seed_path, "r", encoding="utf-8") as f:
-            seed_data = json.load(f)
+    def test_extract_nodes_from_existing_seed(self):
+        seed_data = {
+            "node_type": "module_container",
+            "title": "Van Micro-Grid",
+            "children": [
+                {"node_type": "sensor_readout", "label": "House Batt", "data_endpoint": "/batt"},
+                {
+                    "node_type": "row_container",
+                    "label": "Relays",
+                    "children": [
+                        {"node_type": "actuator_toggle", "label": "Heater", "control_endpoint": "/heater"},
+                        {"node_type": "sparkline_chart", "label": "Solar", "data_endpoint": "/solar"},
+                    ],
+                },
+                {
+                    "node_type": "grid_container",
+                    "label": "Telemetry",
+                    "children": [
+                        {"node_type": "gauge_bar", "label": "Water", "range": [0, 100]},
+                        {"node_type": "homeostasis_rule", "label": "Load Shed", "sensor_endpoint": "/batt"},
+                    ],
+                },
+                {"node_type": "action_button", "label": "Sync All", "control_endpoint": "/sync"},
+            ],
+        }
         extracted = extract_nodes_from_seed(seed_data)
-        self.assertGreaterEqual(len(extracted), 6)
+        self.assertGreaterEqual(len(extracted), 4)
         kinds = {n["kind"] for n in extracted}
-        self.assertIn("sparkline", kinds)
-        self.assertIn("homeostasis", kinds)
-
-        host = HostAPI(module_id="lib_explorer", storage_root=ROOT_DIR)
-        mod = ModuleLoader.load_module_widget(
-            next(m for m in ModuleScanner(os.path.join(ROOT_DIR, "modules")).scan_all()[0] if m.id == "lib_explorer"),
-            host,
-        )
-        mod.load_seed_file(seed_path)
-        self.assertEqual(mod.txt_tool_title.text, "Van Micro-Grid")
-        self.assertTrue(any(n.get("is_container") for n in mod.nodes), "Nested grid/row containers should be preserved")
-        first_label = mod.nodes[0]["label"]
-        mod._move_node(0, 1)
-        self.assertEqual(mod.nodes[1]["label"], first_label)
+        self.assertIn("row", kinds)
+        self.assertIn("grid", kinds)
+        nested_kinds = {ch["kind"] for n in extracted for ch in n.get("children", [])}
+        self.assertIn("sparkline", nested_kinds)
+        self.assertIn("homeostasis", nested_kinds)
 
     def test_nested_container_codegen_and_seed_roundtrip(self):
         nodes = [
@@ -155,7 +138,28 @@ class TestLibExplorerBuilder(unittest.TestCase):
         widget = grow_ui_from_seed(seed)
         self.assertIsNotNone(widget)
 
+    def test_fork_python_module_extract_and_embed(self):
+        sample_py = """
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.button import Button
+from kivy.uix.slider import Slider
+
+class OpenHubModule(BoxLayout):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.add_widget(Button(text="Pulse Relay"))
+        self.add_widget(Slider(min=0, max=100))
+"""
+        extracted = extract_nodes_from_python(sample_py, source_name="PumpTool")
+        self.assertEqual([n["kind"] for n in extracted], ["button", "slider"])
+        self.assertEqual(extracted[0]["label"], "Pulse Relay")
+
+        embed_node = {"kind": "module", "module_id": "copper_loop", "label": "Copper Loop"}
+        seed = generate_lsystem_seed_data([embed_node], title="Embedded Copper Loop")
+        self.assertEqual(seed["children"][0]["node_type"], "module_embed")
+        grown = grow_ui_from_seed(seed)
+        self.assertIsNotNone(grown)
+
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -64,7 +64,7 @@ class CodeSanitizer:
         code = re.sub(r'if\s+__name__\s*==\s*[\'"]__main__[\'"]\s*:\s*\n(\s+.*\n?)*', '', code)
 
         # 4. Check for OpenHubModule definition; if missing, auto-wrap
-        if "class OpenHubModule" not in code:
+        if "class OpenHubModule" not in code and not re.search(r'^\s*OpenHubModule\s*=', code, re.MULTILINE):
             # Check if there is an App subclass or Widget subclass
             try:
                 tree = ast.parse(code)

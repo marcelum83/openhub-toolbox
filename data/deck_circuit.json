@@ -1,0 +1,4107 @@
+{
+  "version": 1,
+  "format": "wireworld_pcb",
+  "cols": 21,
+  "rows": 23,
+  "tick_hz": 8.0,
+  "running": true,
+  "wires": [
+    [
+      5,
+      13,
+      1
+    ],
+    [
+      6,
+      13,
+      1
+    ],
+    [
+      7,
+      13,
+      1
+    ],
+    [
+      8,
+      13,
+      1
+    ],
+    [
+      9,
+      13,
+      1
+    ],
+    [
+      10,
+      13,
+      1
+    ],
+    [
+      0,
+      14,
+      1
+    ],
+    [
+      5,
+      14,
+      1
+    ],
+    [
+      10,
+      14,
+      1
+    ],
+    [
+      0,
+      15,
+      1
+    ],
+    [
+      10,
+      15,
+      1
+    ],
+    [
+      0,
+      16,
+      1
+    ],
+    [
+      1,
+      16,
+      1
+    ],
+    [
+      2,
+      16,
+      1
+    ],
+    [
+      3,
+      16,
+      1
+    ],
+    [
+      4,
+      16,
+      1
+    ],
+    [
+      5,
+      16,
+      1
+    ],
+    [
+      6,
+      16,
+      1
+    ],
+    [
+      7,
+      16,
+      1
+    ],
+    [
+      8,
+      16,
+      1
+    ],
+    [
+      10,
+      16,
+      1
+    ],
+    [
+      11,
+      16,
+      1
+    ],
+    [
+      12,
+      16,
+      1
+    ],
+    [
+      13,
+      16,
+      1
+    ],
+    [
+      8,
+      17,
+      1
+    ],
+    [
+      13,
+      17,
+      1
+    ],
+    [
+      8,
+      18,
+      1
+    ],
+    [
+      13,
+      18,
+      1
+    ],
+    [
+      3,
+      19,
+      1
+    ],
+    [
+      4,
+      19,
+      1
+    ],
+    [
+      5,
+      19,
+      1
+    ],
+    [
+      8,
+      19,
+      1
+    ],
+    [
+      9,
+      19,
+      1
+    ],
+    [
+      10,
+      19,
+      1
+    ],
+    [
+      13,
+      19,
+      1
+    ],
+    [
+      14,
+      19,
+      1
+    ],
+    [
+      15,
+      19,
+      1
+    ]
+  ],
+  "tiles": [
+    {
+      "tile_id": "app:pulse_clock",
+      "kind": "module",
+      "label": "Pulse Clock",
+      "badge": "CLK",
+      "col": 1,
+      "row": 19,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.98,
+        0.72,
+        0.2,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "EN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "pulse_clock"
+      },
+      "state": {
+        "active": true,
+        "value": "CLK 11t",
+        "level": 1.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 16,
+        "rows": 9,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            4,
+            4,
+            1
+          ],
+          [
+            7,
+            4,
+            1
+          ],
+          [
+            8,
+            4,
+            1
+          ],
+          [
+            11,
+            4,
+            1
+          ],
+          [
+            12,
+            4,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Enable IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 4,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "EN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "sw_en",
+            "kind": "switch",
+            "label": "Run/Stop",
+            "badge": "SW",
+            "col": 5,
+            "row": 4,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.78,
+              0.45,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": true,
+              "value": "ON"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "clk_main",
+            "kind": "clock",
+            "label": "Clock 11t",
+            "badge": "CLK11",
+            "col": 9,
+            "row": 4,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.98,
+              0.72,
+              0.2,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "EN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "period": 11
+            },
+            "state": {
+              "active": true,
+              "value": "11t"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Clk OUT",
+            "badge": "OUT",
+            "col": 13,
+            "row": 4,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:poly_die",
+      "kind": "module",
+      "label": "Poly Die D20",
+      "badge": "D20",
+      "col": 6,
+      "row": 19,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.84,
+        0.34,
+        0.98,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "poly_die"
+      },
+      "state": {
+        "active": false,
+        "value": "d20:--",
+        "level": 0.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 16,
+        "rows": 12,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            11,
+            1,
+            1
+          ],
+          [
+            12,
+            1,
+            1
+          ],
+          [
+            3,
+            2,
+            1
+          ],
+          [
+            4,
+            2,
+            1
+          ],
+          [
+            11,
+            2,
+            1
+          ],
+          [
+            4,
+            3,
+            1
+          ],
+          [
+            11,
+            3,
+            1
+          ],
+          [
+            4,
+            4,
+            1
+          ],
+          [
+            11,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            5,
+            5,
+            1
+          ],
+          [
+            6,
+            5,
+            1
+          ],
+          [
+            9,
+            5,
+            1
+          ],
+          [
+            10,
+            5,
+            1
+          ],
+          [
+            11,
+            5,
+            1
+          ],
+          [
+            12,
+            5,
+            1
+          ],
+          [
+            10,
+            6,
+            1
+          ],
+          [
+            10,
+            7,
+            1
+          ],
+          [
+            10,
+            8,
+            1
+          ],
+          [
+            10,
+            9,
+            1
+          ],
+          [
+            11,
+            9,
+            1
+          ],
+          [
+            12,
+            9,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Roll IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 2,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "btn_roll",
+            "kind": "button",
+            "label": "Roll D20",
+            "badge": "BTN",
+            "col": 1,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.02,
+              0.71,
+              0.83,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "TAP"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "rng_d20",
+            "kind": "rng",
+            "label": "D20 RNG",
+            "badge": "D20",
+            "col": 7,
+            "row": 5,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.86,
+              0.34,
+              0.96,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "min": 1,
+              "sides": 20
+            },
+            "state": {
+              "active": false,
+              "value": "d20"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Roll OUT",
+            "badge": "OUT",
+            "col": 13,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "dsp_die",
+            "kind": "display",
+            "label": "Die Roll",
+            "badge": "DSP",
+            "col": 13,
+            "row": 9,
+            "w": 2,
+            "h": 2,
+            "color": [
+              1.0,
+              0.76,
+              0.16,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "prefix": "d20:"
+            },
+            "state": {
+              "active": false,
+              "value": "--"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "hap_roll",
+            "kind": "act_haptic",
+            "label": "Buzz 25ms",
+            "badge": "HAP",
+            "col": 13,
+            "row": 1,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.94,
+              0.34,
+              0.52,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "ms": 25
+            },
+            "state": {
+              "active": false,
+              "value": "40ms"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:if_gate",
+      "kind": "module",
+      "label": "If Gate",
+      "badge": "<10",
+      "col": 11,
+      "row": 19,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.94,
+        0.45,
+        0.95,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "if_gate"
+      },
+      "state": {
+        "active": false,
+        "value": "<10",
+        "level": 0.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 16,
+        "rows": 10,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            3,
+            5,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            7,
+            5,
+            1
+          ],
+          [
+            8,
+            5,
+            1
+          ],
+          [
+            9,
+            5,
+            1
+          ],
+          [
+            10,
+            5,
+            1
+          ],
+          [
+            11,
+            5,
+            1
+          ],
+          [
+            9,
+            6,
+            1
+          ],
+          [
+            9,
+            7,
+            1
+          ],
+          [
+            9,
+            8,
+            1
+          ],
+          [
+            10,
+            8,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Val IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "thr_if",
+            "kind": "threshold",
+            "label": "If <10",
+            "badge": "<10",
+            "col": 5,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.94,
+              0.45,
+              0.95,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "op": "<",
+              "threshold": 10.0
+            },
+            "state": {
+              "active": false,
+              "value": "<50"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Pass OUT",
+            "badge": "OUT",
+            "col": 12,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "led_pass",
+            "kind": "act_led",
+            "label": "Pass LED",
+            "badge": "LED",
+            "col": 11,
+            "row": 8,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.1,
+              0.94,
+              0.72,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "IDLE"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:tone_synth",
+      "kind": "module",
+      "label": "Tone Synth",
+      "badge": "SND",
+      "col": 16,
+      "row": 19,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.24,
+        0.86,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "FREQ",
+          "side": "N",
+          "offset": 1,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "tone_synth"
+      },
+      "state": {
+        "active": false,
+        "value": "440Hz PEN",
+        "level": 0.36
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 14,
+        "rows": 10,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            3,
+            2,
+            1
+          ],
+          [
+            4,
+            2,
+            1
+          ],
+          [
+            4,
+            3,
+            1
+          ],
+          [
+            5,
+            4,
+            1
+          ],
+          [
+            8,
+            4,
+            1
+          ],
+          [
+            9,
+            4,
+            1
+          ],
+          [
+            10,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            7,
+            6,
+            1
+          ],
+          [
+            7,
+            7,
+            1
+          ],
+          [
+            3,
+            8,
+            1
+          ],
+          [
+            4,
+            8,
+            1
+          ],
+          [
+            5,
+            8,
+            1
+          ],
+          [
+            6,
+            8,
+            1
+          ],
+          [
+            7,
+            8,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Trig IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "btn_play",
+            "kind": "button",
+            "label": "Play Note",
+            "badge": "BTN",
+            "col": 1,
+            "row": 2,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.02,
+              0.71,
+              0.83,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "TAP"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_freq",
+            "kind": "pin_in",
+            "label": "Freq CV",
+            "badge": "IN",
+            "col": 1,
+            "row": 8,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "FREQ"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "hw_tone",
+            "kind": "act_tone",
+            "label": "Tone Synth",
+            "badge": "SND",
+            "col": 6,
+            "row": 4,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.24,
+              0.86,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "FREQ",
+                "side": "N",
+                "offset": 1,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "freq_hz": 440.0,
+              "ms": 110,
+              "scale": "pentatonic"
+            },
+            "state": {
+              "active": false,
+              "value": "440Hz"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Thru OUT",
+            "badge": "OUT",
+            "col": 11,
+            "row": 4,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:signal_display",
+      "kind": "module",
+      "label": "Signal Readout",
+      "badge": "DSP",
+      "col": 1,
+      "row": 14,
+      "w": 2,
+      "h": 2,
+      "color": [
+        1.0,
+        0.78,
+        0.2,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        }
+      ],
+      "params": {
+        "module_id": "signal_display"
+      },
+      "state": {
+        "active": false,
+        "value": "--",
+        "level": 0.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 14,
+        "rows": 9,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            4,
+            1,
+            1
+          ],
+          [
+            5,
+            1,
+            1
+          ],
+          [
+            4,
+            2,
+            1
+          ],
+          [
+            4,
+            3,
+            1
+          ],
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            4,
+            4,
+            1
+          ],
+          [
+            5,
+            4,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Signal IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 4,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "dsp_rx",
+            "kind": "display",
+            "label": "Signal",
+            "badge": "DSP",
+            "col": 6,
+            "row": 4,
+            "w": 2,
+            "h": 2,
+            "color": [
+              1.0,
+              0.76,
+              0.16,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "prefix": ""
+            },
+            "state": {
+              "active": false,
+              "value": "--"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "led_rx",
+            "kind": "act_led",
+            "label": "RX LED",
+            "badge": "LED",
+            "col": 6,
+            "row": 1,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.1,
+              0.94,
+              0.72,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "IDLE"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:haptic_led",
+      "kind": "module",
+      "label": "Torch & Buzz",
+      "badge": "OUT",
+      "col": 6,
+      "row": 14,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.96,
+        0.44,
+        0.24,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "haptic_led"
+      },
+      "state": {
+        "active": false,
+        "value": "OFF",
+        "level": 0.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 14,
+        "rows": 9,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            4,
+            1,
+            1
+          ],
+          [
+            5,
+            1,
+            1
+          ],
+          [
+            4,
+            2,
+            1
+          ],
+          [
+            4,
+            3,
+            1
+          ],
+          [
+            4,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            5,
+            5,
+            1
+          ],
+          [
+            8,
+            5,
+            1
+          ],
+          [
+            9,
+            5,
+            1
+          ],
+          [
+            10,
+            5,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Trig IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "hw_torch",
+            "kind": "act_torch",
+            "label": "LED Torch",
+            "badge": "LGT",
+            "col": 6,
+            "row": 5,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.98,
+              0.86,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "OFF"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Thru OUT",
+            "badge": "OUT",
+            "col": 11,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "hw_buzz",
+            "kind": "act_haptic",
+            "label": "Buzz 25ms",
+            "badge": "HAP",
+            "col": 6,
+            "row": 1,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.94,
+              0.34,
+              0.52,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "ms": 25
+            },
+            "state": {
+              "active": false,
+              "value": "40ms"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:copper_loop",
+      "kind": "module",
+      "label": "Copper Loop",
+      "badge": "LOOP",
+      "col": 11,
+      "row": 14,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.1,
+        0.9,
+        0.96,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "copper_loop"
+      },
+      "state": {
+        "active": true,
+        "value": "RUN",
+        "level": 1.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 14,
+        "rows": 11,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            4,
+            4,
+            1
+          ],
+          [
+            5,
+            4,
+            1
+          ],
+          [
+            6,
+            4,
+            1
+          ],
+          [
+            2,
+            5,
+            1
+          ],
+          [
+            7,
+            5,
+            1
+          ],
+          [
+            8,
+            5,
+            1
+          ],
+          [
+            9,
+            5,
+            1
+          ],
+          [
+            10,
+            5,
+            1
+          ],
+          [
+            3,
+            6,
+            2
+          ],
+          [
+            4,
+            6,
+            3
+          ],
+          [
+            5,
+            6,
+            1
+          ],
+          [
+            6,
+            6,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Loop OUT",
+            "badge": "OUT",
+            "col": 11,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:pulse_counter",
+      "kind": "module",
+      "label": "Pulse Counter",
+      "badge": "CNT",
+      "col": 16,
+      "row": 14,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.2,
+        0.76,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "RST",
+          "side": "N",
+          "offset": 1,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "pulse_counter"
+      },
+      "state": {
+        "active": false,
+        "value": "0",
+        "level": 0.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 15,
+        "rows": 11,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            9,
+            1,
+            1
+          ],
+          [
+            10,
+            1,
+            1
+          ],
+          [
+            9,
+            2,
+            1
+          ],
+          [
+            9,
+            3,
+            1
+          ],
+          [
+            9,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            5,
+            5,
+            1
+          ],
+          [
+            8,
+            5,
+            1
+          ],
+          [
+            9,
+            5,
+            1
+          ],
+          [
+            10,
+            5,
+            1
+          ],
+          [
+            11,
+            5,
+            1
+          ],
+          [
+            3,
+            7,
+            1
+          ],
+          [
+            4,
+            7,
+            1
+          ],
+          [
+            7,
+            7,
+            1
+          ],
+          [
+            5,
+            8,
+            1
+          ],
+          [
+            6,
+            8,
+            1
+          ],
+          [
+            7,
+            8,
+            1
+          ],
+          [
+            3,
+            9,
+            1
+          ],
+          [
+            4,
+            9,
+            1
+          ],
+          [
+            5,
+            9,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Count IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_rst",
+            "kind": "pin_in",
+            "label": "Reset IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 9,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "RST"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "btn_rst",
+            "kind": "button",
+            "label": "Reset",
+            "badge": "BTN",
+            "col": 1,
+            "row": 7,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.02,
+              0.71,
+              0.83,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "TAP"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "cnt_main",
+            "kind": "counter",
+            "label": "Pulse Count",
+            "badge": "CNT",
+            "col": 6,
+            "row": 5,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.22,
+              0.72,
+              0.98,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "RST",
+                "side": "N",
+                "offset": 1,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "step": 1,
+              "mod": 0
+            },
+            "state": {
+              "active": false,
+              "value": "0",
+              "count": 0
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Count OUT",
+            "badge": "OUT",
+            "col": 12,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "dsp_cnt",
+            "kind": "display",
+            "label": "Count",
+            "badge": "DSP",
+            "col": 11,
+            "row": 1,
+            "w": 2,
+            "h": 2,
+            "color": [
+              1.0,
+              0.76,
+              0.16,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "prefix": ""
+            },
+            "state": {
+              "active": false,
+              "value": "0"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:pulse_key",
+      "kind": "module",
+      "label": "Pulse Key",
+      "badge": "KEY",
+      "col": 1,
+      "row": 9,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.16,
+        0.78,
+        1.0,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "pulse_key"
+      },
+      "state": {
+        "active": false,
+        "value": "IDLE",
+        "level": 0.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 13,
+        "rows": 9,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            6,
+            2,
+            1
+          ],
+          [
+            7,
+            2,
+            1
+          ],
+          [
+            8,
+            2,
+            1
+          ],
+          [
+            6,
+            3,
+            1
+          ],
+          [
+            6,
+            4,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            5,
+            5,
+            1
+          ],
+          [
+            6,
+            5,
+            1
+          ],
+          [
+            7,
+            5,
+            1
+          ],
+          [
+            8,
+            5,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "btn_key",
+            "kind": "button",
+            "label": "Pulse Key",
+            "badge": "BTN",
+            "col": 2,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.02,
+              0.71,
+              0.83,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "TAP"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Key OUT",
+            "badge": "OUT",
+            "col": 9,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "tx_led",
+            "kind": "act_led",
+            "label": "TX LED",
+            "badge": "LED",
+            "col": 9,
+            "row": 2,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.1,
+              0.94,
+              0.72,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "IDLE"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:toggle_latch",
+      "kind": "module",
+      "label": "Toggle Latch",
+      "badge": "LAT",
+      "col": 6,
+      "row": 9,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.15,
+        0.82,
+        0.48,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "toggle_latch"
+      },
+      "state": {
+        "active": false,
+        "value": "OFF",
+        "level": 0.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 13,
+        "rows": 9,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            8,
+            2,
+            1
+          ],
+          [
+            9,
+            2,
+            1
+          ],
+          [
+            8,
+            3,
+            1
+          ],
+          [
+            8,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            1
+          ],
+          [
+            4,
+            5,
+            1
+          ],
+          [
+            7,
+            5,
+            1
+          ],
+          [
+            8,
+            5,
+            1
+          ],
+          [
+            9,
+            5,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Toggle IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "lat_bit",
+            "kind": "latch",
+            "label": "1-Bit Latch",
+            "badge": "LAT",
+            "col": 5,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.54,
+              0.36,
+              0.96,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "OFF"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "State OUT",
+            "badge": "OUT",
+            "col": 10,
+            "row": 5,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "q_led",
+            "kind": "act_led",
+            "label": "Q LED",
+            "badge": "LED",
+            "col": 10,
+            "row": 2,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.1,
+              0.94,
+              0.72,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "IDLE"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:binary_counter",
+      "kind": "module",
+      "label": "4-Bit Ripple",
+      "badge": "BIN4",
+      "col": 11,
+      "row": 9,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.98,
+        0.74,
+        0.18,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "binary_counter"
+      },
+      "state": {
+        "active": false,
+        "value": "0000:0",
+        "level": 0.0
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 22,
+        "rows": 9,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            6,
+            4,
+            1
+          ],
+          [
+            7,
+            4,
+            1
+          ],
+          [
+            10,
+            4,
+            1
+          ],
+          [
+            11,
+            4,
+            1
+          ],
+          [
+            14,
+            4,
+            1
+          ],
+          [
+            15,
+            4,
+            1
+          ],
+          [
+            18,
+            4,
+            1
+          ],
+          [
+            19,
+            4,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Clock IN",
+            "badge": "IN",
+            "col": 1,
+            "row": 4,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "bit_0",
+            "kind": "sub_pcb",
+            "label": "Bit 0",
+            "badge": "B0",
+            "col": 4,
+            "row": 4,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.18,
+              0.92,
+              0.76,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "bit_index": 0
+            },
+            "state": {
+              "active": false,
+              "value": "OFF"
+            },
+            "locked": false,
+            "sub_circuit": {
+              "version": 1,
+              "format": "wireworld_pcb",
+              "cols": 13,
+              "rows": 7,
+              "tick_hz": 8.0,
+              "running": true,
+              "wires": [
+                [
+                  3,
+                  3,
+                  1
+                ],
+                [
+                  6,
+                  3,
+                  1
+                ],
+                [
+                  9,
+                  3,
+                  1
+                ]
+              ],
+              "tiles": [
+                {
+                  "tile_id": "pin_in",
+                  "kind": "pin_in",
+                  "label": "Clk IN",
+                  "badge": "IN",
+                  "col": 1,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.15,
+                    0.9,
+                    1.0,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "IN"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "IN"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "lat",
+                  "kind": "latch",
+                  "label": "Bit Q",
+                  "badge": "LAT",
+                  "col": 4,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.54,
+                    0.36,
+                    0.96,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    },
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {},
+                  "state": {
+                    "active": false,
+                    "value": "OFF"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "carry",
+                  "kind": "threshold",
+                  "label": "Carry==0",
+                  "badge": "==0",
+                  "col": 7,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.94,
+                    0.45,
+                    0.95,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    },
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {
+                    "op": "==",
+                    "threshold": 0.0
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "<50"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "pin_out",
+                  "kind": "pin_out",
+                  "label": "Carry OUT",
+                  "badge": "OUT",
+                  "col": 10,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    1.0,
+                    0.78,
+                    0.22,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "OUT"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "OUT"
+                  },
+                  "locked": false
+                }
+              ]
+            }
+          },
+          {
+            "tile_id": "bit_1",
+            "kind": "sub_pcb",
+            "label": "Bit 1",
+            "badge": "B1",
+            "col": 8,
+            "row": 4,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.18,
+              0.92,
+              0.76,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "bit_index": 1
+            },
+            "state": {
+              "active": false,
+              "value": "OFF"
+            },
+            "locked": false,
+            "sub_circuit": {
+              "version": 1,
+              "format": "wireworld_pcb",
+              "cols": 13,
+              "rows": 7,
+              "tick_hz": 8.0,
+              "running": true,
+              "wires": [
+                [
+                  3,
+                  3,
+                  1
+                ],
+                [
+                  6,
+                  3,
+                  1
+                ],
+                [
+                  9,
+                  3,
+                  1
+                ]
+              ],
+              "tiles": [
+                {
+                  "tile_id": "pin_in",
+                  "kind": "pin_in",
+                  "label": "Clk IN",
+                  "badge": "IN",
+                  "col": 1,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.15,
+                    0.9,
+                    1.0,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "IN"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "IN"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "lat",
+                  "kind": "latch",
+                  "label": "Bit Q",
+                  "badge": "LAT",
+                  "col": 4,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.54,
+                    0.36,
+                    0.96,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    },
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {},
+                  "state": {
+                    "active": false,
+                    "value": "OFF"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "carry",
+                  "kind": "threshold",
+                  "label": "Carry==0",
+                  "badge": "==0",
+                  "col": 7,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.94,
+                    0.45,
+                    0.95,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    },
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {
+                    "op": "==",
+                    "threshold": 0.0
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "<50"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "pin_out",
+                  "kind": "pin_out",
+                  "label": "Carry OUT",
+                  "badge": "OUT",
+                  "col": 10,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    1.0,
+                    0.78,
+                    0.22,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "OUT"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "OUT"
+                  },
+                  "locked": false
+                }
+              ]
+            }
+          },
+          {
+            "tile_id": "bit_2",
+            "kind": "sub_pcb",
+            "label": "Bit 2",
+            "badge": "B2",
+            "col": 12,
+            "row": 4,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.18,
+              0.92,
+              0.76,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "bit_index": 2
+            },
+            "state": {
+              "active": false,
+              "value": "OFF"
+            },
+            "locked": false,
+            "sub_circuit": {
+              "version": 1,
+              "format": "wireworld_pcb",
+              "cols": 13,
+              "rows": 7,
+              "tick_hz": 8.0,
+              "running": true,
+              "wires": [
+                [
+                  3,
+                  3,
+                  1
+                ],
+                [
+                  6,
+                  3,
+                  1
+                ],
+                [
+                  9,
+                  3,
+                  1
+                ]
+              ],
+              "tiles": [
+                {
+                  "tile_id": "pin_in",
+                  "kind": "pin_in",
+                  "label": "Clk IN",
+                  "badge": "IN",
+                  "col": 1,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.15,
+                    0.9,
+                    1.0,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "IN"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "IN"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "lat",
+                  "kind": "latch",
+                  "label": "Bit Q",
+                  "badge": "LAT",
+                  "col": 4,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.54,
+                    0.36,
+                    0.96,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    },
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {},
+                  "state": {
+                    "active": false,
+                    "value": "OFF"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "carry",
+                  "kind": "threshold",
+                  "label": "Carry==0",
+                  "badge": "==0",
+                  "col": 7,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.94,
+                    0.45,
+                    0.95,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    },
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {
+                    "op": "==",
+                    "threshold": 0.0
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "<50"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "pin_out",
+                  "kind": "pin_out",
+                  "label": "Carry OUT",
+                  "badge": "OUT",
+                  "col": 10,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    1.0,
+                    0.78,
+                    0.22,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "OUT"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "OUT"
+                  },
+                  "locked": false
+                }
+              ]
+            }
+          },
+          {
+            "tile_id": "bit_3",
+            "kind": "sub_pcb",
+            "label": "Bit 3",
+            "badge": "B3",
+            "col": 16,
+            "row": 4,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.18,
+              0.92,
+              0.76,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "bit_index": 3
+            },
+            "state": {
+              "active": false,
+              "value": "OFF"
+            },
+            "locked": false,
+            "sub_circuit": {
+              "version": 1,
+              "format": "wireworld_pcb",
+              "cols": 13,
+              "rows": 7,
+              "tick_hz": 8.0,
+              "running": true,
+              "wires": [
+                [
+                  3,
+                  3,
+                  1
+                ],
+                [
+                  6,
+                  3,
+                  1
+                ],
+                [
+                  9,
+                  3,
+                  1
+                ]
+              ],
+              "tiles": [
+                {
+                  "tile_id": "pin_in",
+                  "kind": "pin_in",
+                  "label": "Clk IN",
+                  "badge": "IN",
+                  "col": 1,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.15,
+                    0.9,
+                    1.0,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "IN"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "IN"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "lat",
+                  "kind": "latch",
+                  "label": "Bit Q",
+                  "badge": "LAT",
+                  "col": 4,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.54,
+                    0.36,
+                    0.96,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    },
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {},
+                  "state": {
+                    "active": false,
+                    "value": "OFF"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "carry",
+                  "kind": "threshold",
+                  "label": "Carry==0",
+                  "badge": "==0",
+                  "col": 7,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    0.94,
+                    0.45,
+                    0.95,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    },
+                    {
+                      "name": "OUT",
+                      "side": "E",
+                      "offset": 0,
+                      "dir": "out"
+                    }
+                  ],
+                  "params": {
+                    "op": "==",
+                    "threshold": 0.0
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "<50"
+                  },
+                  "locked": false
+                },
+                {
+                  "tile_id": "pin_out",
+                  "kind": "pin_out",
+                  "label": "Carry OUT",
+                  "badge": "OUT",
+                  "col": 10,
+                  "row": 3,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    1.0,
+                    0.78,
+                    0.22,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "OUT"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "OUT"
+                  },
+                  "locked": false
+                }
+              ]
+            }
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Overflow OUT",
+            "badge": "OUT",
+            "col": 20,
+            "row": 4,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          }
+        ]
+      }
+    },
+    {
+      "tile_id": "app:step_sequencer",
+      "kind": "module",
+      "label": "4-Step Seq",
+      "badge": "SEQ",
+      "col": 16,
+      "row": 9,
+      "w": 2,
+      "h": 2,
+      "color": [
+        0.12,
+        0.94,
+        0.62,
+        1.0
+      ],
+      "pins": [
+        {
+          "name": "IN",
+          "side": "W",
+          "offset": 0,
+          "dir": "in"
+        },
+        {
+          "name": "OUT",
+          "side": "E",
+          "offset": 0,
+          "dir": "out"
+        }
+      ],
+      "params": {
+        "module_id": "step_sequencer"
+      },
+      "state": {
+        "active": false,
+        "value": "S1",
+        "level": 0.25
+      },
+      "locked": true,
+      "sub_circuit": {
+        "version": 1,
+        "format": "wireworld_pcb",
+        "cols": 16,
+        "rows": 11,
+        "tick_hz": 8.0,
+        "running": true,
+        "wires": [
+          [
+            3,
+            1,
+            1
+          ],
+          [
+            4,
+            1,
+            1
+          ],
+          [
+            5,
+            1,
+            1
+          ],
+          [
+            5,
+            2,
+            1
+          ],
+          [
+            3,
+            3,
+            1
+          ],
+          [
+            4,
+            3,
+            1
+          ],
+          [
+            5,
+            3,
+            1
+          ],
+          [
+            5,
+            4,
+            1
+          ],
+          [
+            5,
+            5,
+            1
+          ],
+          [
+            3,
+            6,
+            1
+          ],
+          [
+            4,
+            6,
+            1
+          ],
+          [
+            5,
+            6,
+            1
+          ],
+          [
+            6,
+            6,
+            1
+          ],
+          [
+            9,
+            6,
+            1
+          ],
+          [
+            10,
+            6,
+            1
+          ],
+          [
+            11,
+            6,
+            1
+          ],
+          [
+            10,
+            7,
+            1
+          ],
+          [
+            10,
+            8,
+            1
+          ],
+          [
+            11,
+            8,
+            1
+          ]
+        ],
+        "tiles": [
+          {
+            "tile_id": "chip_loop",
+            "kind": "sub_pcb",
+            "label": "Seq Loop",
+            "badge": "LOOP",
+            "col": 1,
+            "row": 6,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.1,
+              0.9,
+              0.96,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": true,
+              "value": "RUN",
+              "level": 1.0
+            },
+            "locked": false,
+            "sub_circuit": {
+              "version": 1,
+              "format": "wireworld_pcb",
+              "cols": 14,
+              "rows": 11,
+              "tick_hz": 8.0,
+              "running": true,
+              "wires": [
+                [
+                  3,
+                  4,
+                  1
+                ],
+                [
+                  4,
+                  4,
+                  1
+                ],
+                [
+                  5,
+                  4,
+                  1
+                ],
+                [
+                  6,
+                  4,
+                  1
+                ],
+                [
+                  2,
+                  5,
+                  1
+                ],
+                [
+                  7,
+                  5,
+                  1
+                ],
+                [
+                  8,
+                  5,
+                  1
+                ],
+                [
+                  9,
+                  5,
+                  1
+                ],
+                [
+                  10,
+                  5,
+                  1
+                ],
+                [
+                  3,
+                  6,
+                  2
+                ],
+                [
+                  4,
+                  6,
+                  3
+                ],
+                [
+                  5,
+                  6,
+                  1
+                ],
+                [
+                  6,
+                  6,
+                  1
+                ]
+              ],
+              "tiles": [
+                {
+                  "tile_id": "pin_out",
+                  "kind": "pin_out",
+                  "label": "Loop OUT",
+                  "badge": "OUT",
+                  "col": 11,
+                  "row": 5,
+                  "w": 2,
+                  "h": 1,
+                  "color": [
+                    1.0,
+                    0.78,
+                    0.22,
+                    1.0
+                  ],
+                  "pins": [
+                    {
+                      "name": "IN",
+                      "side": "W",
+                      "offset": 0,
+                      "dir": "in"
+                    }
+                  ],
+                  "params": {
+                    "pin_name": "OUT"
+                  },
+                  "state": {
+                    "active": false,
+                    "value": "OUT"
+                  },
+                  "locked": false
+                }
+              ]
+            }
+          },
+          {
+            "tile_id": "btn_step",
+            "kind": "button",
+            "label": "Step",
+            "badge": "BTN",
+            "col": 1,
+            "row": 3,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.02,
+              0.71,
+              0.83,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {},
+            "state": {
+              "active": false,
+              "value": "TAP"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_in",
+            "kind": "pin_in",
+            "label": "Ext Clk",
+            "badge": "IN",
+            "col": 1,
+            "row": 1,
+            "w": 2,
+            "h": 1,
+            "color": [
+              0.15,
+              0.9,
+              1.0,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "pin_name": "IN"
+            },
+            "state": {
+              "active": false,
+              "value": "IN"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "cnt_seq",
+            "kind": "counter",
+            "label": "4-Step",
+            "badge": "M4",
+            "col": 7,
+            "row": 6,
+            "w": 2,
+            "h": 2,
+            "color": [
+              0.22,
+              0.72,
+              0.98,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              },
+              {
+                "name": "RST",
+                "side": "N",
+                "offset": 1,
+                "dir": "in"
+              },
+              {
+                "name": "OUT",
+                "side": "E",
+                "offset": 0,
+                "dir": "out"
+              }
+            ],
+            "params": {
+              "step": 1,
+              "mod": 4
+            },
+            "state": {
+              "active": false,
+              "value": "0",
+              "count": 0
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "dsp_seq",
+            "kind": "display",
+            "label": "Step",
+            "badge": "DSP",
+            "col": 12,
+            "row": 8,
+            "w": 2,
+            "h": 2,
+            "color": [
+              1.0,
+              0.76,
+              0.16,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "prefix": "S"
+            },
+            "state": {
+              "active": false,
+              "value": "1"
+            },
+            "locked": false
+          },
+          {
+            "tile_id": "pin_out",
+            "kind": "pin_out",
+            "label": "Step OUT",
+            "badge": "OUT",
+            "col": 12,
+            "row": 6,
+            "w": 2,
+            "h": 1,
+            "color": [
+              1.0,
+              0.78,
+              0.22,
+              1.0
+            ],
+            "pins": [
+              {
+                "name": "IN",
+                "side": "W",
+                "offset": 0,
+                "dir": "in"
+              }
+            ],
+            "params": {
+              "pin_name": "OUT"
+            },
+            "state": {
+              "active": false,
+              "value": "OUT"
+            },
+            "locked": false
+          }
+        ]
+      }
+    }
+  ],
+  "board_name": "D20<10"
+}
